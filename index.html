@@ -1382,4 +1382,19 @@
     init();
   </script>
 </body>
+    </script>
+
+  <script>
+  document.addEventListener('change', function (e) {
+    const input = e.target;
+    if (!input || input.type !== 'file') return;
+    if (input.files && input.files.length > 5) {
+      alert('الحد الأقصى 5 صور لكل مكان');
+      input.value = '';
+    }
+  });
+  </script>
+</body>
+</html>
+
 </html>
