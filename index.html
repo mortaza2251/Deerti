@@ -50,7 +50,7 @@
       z-index: -1;
       pointer-events: none;
       opacity: 0.92;
-    filter: brightness(1.30) contrast(1.1);
+      filter: brightness(1.24) contrast(1.1);
 
       mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.4) 55%, rgba(0,0,0,0) 100%);
       -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.4) 55%, rgba(0,0,0,0) 100%);
@@ -61,17 +61,17 @@
       --bg-glow-2: rgba(217, 119, 6, 0.11);
       --accent: #fbbf24;
     }
+    body.theme-resort {
+      --bg: #0c151d;
+      --bg-glow-1: rgba(56, 189, 248, 0.18);
+      --bg-glow-2: rgba(20, 184, 166, 0.10);
+      --accent: #38bdf8;
+    }
     body.theme-nature {
       --bg: #0d1612;
       --bg-glow-1: rgba(34, 197, 94, 0.18);
-      --bg-glow-2: rgba(16, 185, 129, 0.10);
+      --bg-glow-2: rgba(14, 165, 233, 0.10);
       --accent: #4ade80;
-    }
-    body.theme-sea {
-      --bg: #0c151d;
-      --bg-glow-1: rgba(14, 165, 233, 0.20);
-      --bg-glow-2: rgba(56, 189, 248, 0.10);
-      --accent: #38bdf8;
     }
     body.theme-heritage {
       --bg: #17130f;
@@ -740,12 +740,12 @@
     const escapeHtml = (s = '') => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
     function applyCategoryTheme(catId) {
-      document.body.classList.remove('theme-food', 'theme-nature', 'theme-sea', 'theme-heritage');
+      document.body.classList.remove('theme-food', 'theme-resort', 'theme-nature', 'theme-heritage');
       if (catId === 'all') return;
       const name = getCategoryName(catId);
       if (/مطاعم|كوفي|قهوة|أكل/i.test(name)) document.body.classList.add('theme-food');
-      else if (/طبيعة|واحات|نخيل|بر|منتزه/i.test(name)) document.body.classList.add('theme-nature');
-      else if (/بحر|ساحل|شاطئ/i.test(name)) document.body.classList.add('theme-sea');
+      else if (/شاليه|منتجع|شاليهات|منتجعات/i.test(name)) document.body.classList.add('theme-resort');
+      else if (/طبيعة|بحر|واحات|نخيل|بر|منتزه/i.test(name)) document.body.classList.add('theme-nature');
       else if (/تراث|تاريخ|متحف|قصر/i.test(name)) document.body.classList.add('theme-heritage');
     }
 
@@ -1106,15 +1106,32 @@
       } finally { btn.disabled = false; }
     };
 
+    const CATEGORY_ORDER = [
+      'مطاعم وكوفيهات',
+      'شاليهات ومنتجعات',
+      'طبيعة وبحر',
+      'تراث وتاريخ'
+    ];
+
+    function getCategoryRank(name) {
+      const n = String(name || '').trim();
+      const exactIdx = CATEGORY_ORDER.indexOf(n);
+      if (exactIdx !== -1) return exactIdx;
+      if (/مطاعم|كوفي|قهوة|أكل/i.test(n)) return 0;
+      if (/شاليه|منتجع|شاليهات|منتجعات/i.test(n)) return 1;
+      if (/طبيعة|بحر|واحات/i.test(n)) return 2;
+      if (/تراث|تاريخ|متحف|قصر/i.test(n)) return 3;
+      return 99;
+    }
+
     function renderCategories(categories) {
       const bar = document.getElementById('categoriesBar');
       const list = Array.isArray(categories) ? [...categories] : [];
       list.sort((a, b) => {
-        const aName = String(a?.name_ar || '');
-        const bName = String(b?.name_ar || '');
-        const aTop = (aName.indexOf('مطاعم') !== -1 || aName.indexOf('كوفي') !== -1) ? 0 : 1;
-        const bTop = (bName.indexOf('مطاعم') !== -1 || bName.indexOf('كوفي') !== -1) ? 0 : 1;
-        return aTop - bTop;
+        const ra = getCategoryRank(a?.name_ar);
+        const rb = getCategoryRank(b?.name_ar);
+        if (ra !== rb) return ra - rb;
+        return String(a?.name_ar || '').localeCompare(String(b?.name_ar || ''), 'ar');
       });
       const items = [{ id: 'all', name_ar: 'الكل' }, ...list];
       bar.innerHTML = items.map(c => `<button class="chip ${c.id === activeCategoryId ? 'active' : ''}" data-id="${c.id}" type="button">${escapeHtml(c.name_ar)}</button>`).join('');
@@ -1382,19 +1399,4 @@
     init();
   </script>
 </body>
-    </script>
-
-  <script>
-  document.addEventListener('change', function (e) {
-    const input = e.target;
-    if (!input || input.type !== 'file') return;
-    if (input.files && input.files.length > 5) {
-      alert('الحد الأقصى 5 صور لكل مكان');
-      input.value = '';
-    }
-  });
-  </script>
-</body>
-</html>
-
 </html>
