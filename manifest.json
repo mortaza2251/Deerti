@@ -6,15 +6,7 @@
   "background_color": "#0b1114",
   "theme_color": "#0b1114",
   "icons": [
-    {
-      "src": "https://raw.githubusercontent.com/mortaza2251/Deerti/main/icon-192-v2.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "https://raw.githubusercontent.com/mortaza2251/Deerti/main/icon-512-v2.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
+    { "src": "/icon-192-v2.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512-v2.png", "sizes": "512x512", "type": "image/png" }
   ]
 }
