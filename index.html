@@ -1029,7 +1029,8 @@
           headers: { ...headers, 'Content-Type': 'application/json' },
           body: JSON.stringify({
             p_place_id: placeId,
-            p_owner_token: ownerToken
+            p_owner_token: ownerToken,
+            p_admin_pin: isAdminMode ? ADMIN_PIN : null
           })
         });
         if (!res.ok) throw new Error(`HTTP ${res.status} - ${await res.text()}`);
