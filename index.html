@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ديرتي</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#f5b041" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="ديرتي" />
+  <meta property="og:title" content="ديرتي" />
+  <meta property="og:description" content="دليل الأماكن والمعالم والمطاعم والكافيهات في ديرتي." />
+  <meta property="og:image" content="https://deerti.jo0oker-10.workers.dev/icon-512.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <style>
+    :root {
+      --bg: #0f1115;
+      --bg-glow-1: rgba(245, 176, 65, 0.12);
+      --bg-glow-2: rgba(59, 130, 246, 0.06);
+      --card: rgba(24, 27, 34, 0.92);
+      --text: #f5f5f7;
+      --muted: #9aa0a6;
+      --accent: #f5b041;
+      --danger: #ef4444;
+      --border: #262a34;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 85% 0%, var(--bg-glow-1), transparent 48%),
+        radial-gradient(circle at 12% 28%, var(--bg-glow-2), transparent 45%),
+        linear-gradient(180deg, rgba(15, 17, 21, 0.85) 0%, var(--bg) 100%);
+      color: var(--text);
+      padding: 16px;
+      min-height: 100vh;
+      transition: background-color 0.35s ease, background-image 0.35s ease;
+    }
+    .hero-bg {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 430px;
+      background-image: url('https://otkawiswthtypehwyvsu.supabase.co/storage/v1/object/public/Places/uploads/Ahsa.jpg');
+      background-size: cover;
+      background-position: center 12%;
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0.92;
+    filter: brightness(1.24) contrast(1.1);
+
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.4) 55%, rgba(0,0,0,0) 100%);
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.4) 55%, rgba(0,0,0,0) 100%);
+    }
+    body.theme-food {
+      --bg: #16110e;
+      --bg-glow-1: rgba(245, 158, 11, 0.20);
+      --bg-glow-2: rgba(217, 119, 6, 0.11);
+      --accent: #fbbf24;
+    }
+    body.theme-nature {
+      --bg: #0d1612;
+      --bg-glow-1: rgba(34, 197, 94, 0.18);
+      --bg-glow-2: rgba(16, 185, 129, 0.10);
+      --accent: #4ade80;
+    }
+    body.theme-sea {
+      --bg: #0c151d;
+      --bg-glow-1: rgba(14, 165, 233, 0.20);
+      --bg-glow-2: rgba(56, 189, 248, 0.10);
+      --accent: #38bdf8;
+    }
+    body.theme-heritage {
+      --bg: #17130f;
+      --bg-glow-1: rgba(217, 167, 96, 0.20);
+      --bg-glow-2: rgba(180, 120, 60, 0.10);
+      --accent: #e5b567;
+    }
+    .container { max-width: 480px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; }
+    h1 {
+      margin: 0; font-size: 24px; color: var(--accent);
+      cursor: pointer; user-select: none; -webkit-user-select: none;
+      -webkit-touch-callout: none; touch-action: manipulation;
+    }
+    .header-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .city-badge {
+      background: var(--card); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 999px; font-size: 13px; color: var(--text);
+    }
+    .admin-stats {
+      display: none;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(74, 222, 128, 0.10);
+      border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #4ade80;
+      font-size: 12px;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .admin-stats.visible { display: flex; }
+    .toolbar { display: flex; gap: 8px; margin-bottom: 12px; }
+    .search-input {
+      flex: 1; background: var(--card); border: 1px solid var(--border); color: var(--text);
+      border-radius: 12px; padding: 10px 12px; font-size: 13px; outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); }
+    .filter-btn {
+      white-space: nowrap; background: var(--card); border: 1px solid var(--border);
+      color: var(--muted); padding: 0 12px; border-radius: 12px; font-size: 12px; cursor: pointer;
+    }
+    .filter-btn.active { background: rgba(74, 222, 128, 0.16); color: #4ade80; border-color: #4ade80; font-weight: 700; }
+    .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 14px; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      white-space: nowrap; background: var(--card); border: 1px solid var(--border);
+      color: var(--muted); padding: 8px 14px; border-radius: 999px; font-size: 13px; cursor: pointer;
+    }
+    .chip.active { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 700; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; overflow: hidden; margin-bottom: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+      backdrop-filter: blur(8px);
+    }
+    .gallery-wrap { position: relative; }
+    .gallery {
+      display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
+      scrollbar-width: none; background: #232730;
+    }
+    .gallery::-webkit-scrollbar { display: none; }
+    .card-img {
+      flex: 0 0 100%; width: 100%; height: 224px; object-fit: cover; display: block;
+      scroll-snap-align: start; background: #232730; cursor: zoom-in;
+    }
+    .gallery-badge {
+      position: absolute; bottom: 10px; left: 10px;
+      background: rgba(15, 17, 21, 0.8); color: var(--text);
+      border: 1px solid rgba(255,255,255,0.14); border-radius: 999px;
+      padding: 3px 9px; font-size: 11px; pointer-events: none;
+    }
+    .gallery-dots {
+      display: flex; justify-content: center; gap: 5px; padding: 8px 0 2px;
+    }
+    .gallery-dot {
+      width: 6px; height: 6px; border-radius: 999px; border: none; padding: 0;
+      background: rgba(255,255,255,0.24); cursor: pointer; transition: all 0.2s ease;
+    }
+    .gallery-dot.active { width: 16px; background: var(--accent); }
+    .card-body { padding: 16px; }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .title { font-size: 18px; font-weight: 700; margin: 0; line-height: 1.35; }
+    .rating {
+      color: var(--accent); font-weight: 700; font-size: 13px; white-space: nowrap;
+      background: rgba(245, 176, 65, 0.12); border: 1px solid rgba(245, 176, 65, 0.28);
+      padding: 4px 9px; border-radius: 999px;
+    }
+    .badges-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .tag {
+      display: inline-block; font-size: 12px;
+      background: rgba(245, 176, 65, 0.14); color: var(--accent);
+      padding: 4px 10px; border-radius: 999px;
+    }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600;
+      padding: 4px 10px; border-radius: 999px;
+    }
+    .status-pill.open {
+      background: rgba(74, 222, 128, 0.14); color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.3);
+    }
+    .status-pill.closed {
+      background: rgba(154, 160, 166, 0.12); color: var(--muted); border: 1px solid var(--border);
+    }
+    .desc { color: #d1d5db; font-size: 14px; line-height: 1.65; margin: 10px 0; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px 12px; font-size: 12px; color: var(--muted); }
+    .stars-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
+    }
+    .stars { display: flex; gap: 4px; }
+    .star-btn {
+      background: transparent; border: none; color: #4b5563; font-size: 20px;
+      cursor: pointer; padding: 0 2px; line-height: 1;
+    }
+    .star-btn.active { color: var(--accent); }
+    .rating-hint { font-size: 11px; color: var(--muted); }
+    .card-actions {
+      margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
+      display: flex; justify-content: flex-start; gap: 8px; flex-wrap: wrap;
+    }
+    .btn {
+      background: #232730; border: 1px solid var(--border); color: var(--text);
+      padding: 8px 13px; border-radius: 10px; font-size: 13px; cursor: pointer;
+      text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .btn.primary {
+      background: var(--accent); color: #111; border-color: var(--accent); font-weight: 700;
+    }
+    .btn.map {
+      background: rgba(59, 130, 246, 0.14); border-color: rgba(59, 130, 246, 0.4);
+      color: #60a5fa;
+    }
+    .btn.share {
+      background: rgba(245, 176, 65, 0.14); border-color: rgba(245, 176, 65, 0.4);
+      color: var(--accent); font-weight: 600;
+    }
+    .btn.wa {
+      background: rgba(34, 197, 94, 0.16); border-color: rgba(34, 197, 94, 0.45);
+      color: #4ade80; font-weight: 700; padding: 12px;
+    }
+    .btn.x {
+      background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.24);
+      color: #f5f5f7; font-weight: 700; padding: 12px;
+    }
+    .btn.danger {
+      background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.4);
+      color: #f87171;
+    }
+    .btn.admin-on {
+      background: rgba(74, 222, 128, 0.18); border-color: #4ade80; color: #4ade80; font-weight: 700;
+    }
+    #adminToggleBtn { display: none; }
+    #adminToggleBtn.visible { display: inline-flex; }
+    .btn.sm { padding: 6px 10px; font-size: 12px; border-radius: 999px; }
+    .focus-banner {
+      padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: linear-gradient(90deg, rgba(245, 176, 65, 0.14), rgba(24, 27, 34, 0.95));
+      border-color: rgba(245, 176, 65, 0.35);
+    }
+    .skeleton-card { padding: 0; }
+    .skeleton-box {
+      background: linear-gradient(90deg, #1d212b 25%, #282d3a 50%, #1d212b 75%);
+      background-size: 200% 100%; animation: shimmer 1.3s infinite;
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    .status { text-align: center; color: var(--muted); padding: 28px 0; font-size: 14px; }
+    .error { color: #ff6b6b; text-align: center; padding: 16px; background: #2a1618; border-radius: 12px; font-size: 13px; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+      display: none; align-items: flex-end; justify-content: center; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 480px; max-height: 88vh; overflow-y: auto;
+      background: var(--card); border-top-left-radius: 20px; border-top-right-radius: 20px;
+      border: 1px solid var(--border); padding: 18px;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .modal-title { margin: 0; font-size: 17px; color: var(--accent); }
+    .comment-item {
+      background: #12151b; border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 12px; margin-bottom: 8px;
+    }
+    .comment-author { font-size: 12px; color: var(--accent); font-weight: 700; margin-bottom: 4px; }
+    .comment-body { font-size: 13px; color: #e5e7eb; line-height: 1.5; margin: 0; }
+    .field {
+      width: 100%; background: #12151b; border: 1px solid var(--border); color: var(--text);
+      border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-bottom: 10px;
+    }
+    label.field-label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .check-row {
+      display: flex; align-items: center; gap: 8px; font-size: 13px; color: #e5e7eb; margin-bottom: 12px;
+    }
+    .msg-ok { color: #4ade80; font-size: 12px; margin-top: 8px; }
+    .msg-err { color: #ff6b6b; font-size: 12px; margin-top: 8px; }
+
+    .edit-thumbs {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px;
+    }
+    .edit-thumb {
+      position: relative; border-radius: 10px; overflow: hidden;
+      border: 1px solid var(--border); aspect-ratio: 4 / 3; background: #12151b;
+    }
+    .edit-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .edit-thumb-del {
+      position: absolute; top: 4px; left: 4px;
+      width: 24px; height: 24px; border-radius: 999px;
+      border: none; background: rgba(239, 68, 68, 0.92); color: #fff;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .lightbox {
+      position: fixed; inset: 0; background: rgba(5, 6, 9, 0.96);
+      display: none; flex-direction: column; justify-content: space-between;
+      z-index: 100; padding: 16px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-top {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      color: var(--text); z-index: 2;
+    }
+    .lightbox-counter {
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.16);
+      padding: 6px 12px; border-radius: 999px; font-size: 13px;
+    }
+    .lightbox-stage {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      position: relative; overflow: hidden; margin: 12px 0;
+    }
+    .lightbox-img {
+      max-width: 100%; max-height: 78vh; object-fit: contain; border-radius: 12px;
+      user-select: none; -webkit-user-drag: none; touch-action: pan-y;
+    }
+    .lightbox-nav {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      width: 44px; height: 44px; border-radius: 999px;
+      background: rgba(15, 17, 21, 0.72); color: var(--text);
+      border: 1px solid rgba(255,255,255,0.22); font-size: 22px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .lightbox-nav.prev { right: 8px; }
+    .lightbox-nav.next { left: 8px; }
+    .lightbox-nav:disabled { opacity: 0.25; cursor: default; }
+    .lightbox-dots {
+      display: flex; justify-content: center; gap: 6px; padding-bottom: 6px; flex-wrap: wrap;
+    }
+    .lightbox-dot {
+      width: 8px; height: 8px; border-radius: 999px;
+      background: rgba(255,255,255,0.28); border: none; padding: 0; cursor: pointer;
+    }
+    .lightbox-dot.active { width: 20px; background: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="hero-bg"></div>
+  <div class="container">
+    <header>
+      <h1 id="brandTitle" title="اضغط مطولاً لفتح وضع الأدمن">ديرتي</h1>
+      <div class="header-actions">
+        <button id="profileBtn" class="btn sm" type="button">اسمي</button>
+        <button id="adminToggleBtn" class="btn sm" type="button">أدمن</button>
+        <button id="openAddPlaceBtn" class="btn primary sm" type="button">+ أضف مكاناً</button>
+        <div id="cityBadge" class="city-badge">جاري التحميل...</div>
+      </div>
+    </header>
+
+    <div id="adminStatsBar" class="admin-stats">
+      <span id="adminStatsText">الزوار: ... · المسجّلون: ...</span>
+      <button id="refreshStatsBtn" class="btn sm" type="button">تحديث</button>
+    </div>
+
+    <div class="toolbar">
+      <input id="searchInput" class="search-input" type="search" placeholder="ابحث باسم المكان أو الوصف..." />
+      <button id="openNowBtn" class="filter-btn" type="button">مفتوح الآن</button>
+    </div>
+
+    <div id="categoriesBar" class="chips"></div>
+    <div id="placesList">
+      <div class="card skeleton-card">
+        <div class="skeleton-box" style="height:224px;"></div>
+        <div class="card-body">
+          <div class="skeleton-box" style="height:20px;width:58%;border-radius:8px;margin-bottom:10px;"></div>
+          <div class="skeleton-box" style="height:14px;width:90%;border-radius:8px;margin-bottom:8px;"></div>
+          <div class="skeleton-box" style="height:14px;width:72%;border-radius:8px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="profileModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 class="modal-title">اسمك في ديرتي</h3>
+        <button id="closeProfileBtn" class="btn" type="button">تخطي</button>
+      </div>
+      <form id="profileForm">
+        <label class="field-label" for="profileNameInput">اختر اسماً يظهر في تعليقاتك ومشاركاتك (اختياري)</label>
+        <input id="profileNameInput" class="field" type="text" placeholder="مثال: أبو شهد" maxlength="40" />
+        <div style="display:flex;gap:8px;">
+          <button class="btn primary" type="submit" style="flex:1;">حفظ الاسم</button>
+          <button id="clearProfileBtn" class="btn" type="button">مسح</button>
+        </div>
+        <div id="profileMsg"></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="shareModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="shareModalTitle" class="modal-title">مشاركة المكان</h3>
+        <button id="closeShareModalBtn" class="btn" type="button">إغلاق</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button id="shareWaBtn" class="btn wa" type="button">واتساب</button>
+        <button id="shareXBtn" class="btn x" type="button">إكس (تويتر)</button>
+        <button id="shareCopyBtn" class="btn" type="button" style="padding:12px;">نسخ الرابط والنص</button>
+      </div>
+      <div id="shareMsg" style="margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <div id="lightboxModal" class="lightbox" aria-hidden="true">
+    <div class="lightbox-top">
+      <div id="lightboxTitle" style="font-size:15px;font-weight:700;color:var(--accent);"></div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span id="lightboxCounter" class="lightbox-counter">1 / 1</span>
+        <button id="closeLightboxBtn" class="btn" type="button">إغلاق</button>
+      </div>
+    </div>
+
+    <div id="lightboxStage" class="lightbox-stage">
+      <button id="lightboxPrevBtn" class="lightbox-nav prev" type="button" aria-label="الصورة السابقة">›</button>
+      <img id="lightboxImg" class="lightbox-img" src="" alt="" />
+      <button id="lightboxNextBtn" class="lightbox-nav next" type="button" aria-label="الصورة التالية">‹</button>
+    </div>
+
+    <div id="lightboxDots" class="lightbox-dots"></div>
+  </div>
+
+  <div id="commentsModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="modalPlaceTitle" class="modal-title">التعليقات</h3>
+        <button id="closeModalBtn" class="btn" type="button">إغلاق</button>
+      </div>
+      <div id="commentsList" class="status">جاري تحميل التعليقات...</div>
+      <form id="commentForm">
+        <input id="authorInput" class="field" type="text" placeholder="اسمك (اختياري)" maxlength="40" />
+        <textarea id="bodyInput" class="field" rows="3" placeholder="اكتب تعليقك عن المكان..." required></textarea>
+        <button id="submitCommentBtn" class="btn primary" type="submit" style="width:100%;">إرسال التعليق</button>
+        <div id="commentMsg"></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="addPlaceModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 class="modal-title">أضف مكاناً جديداً</h3>
+        <button id="closeAddPlaceBtn" class="btn" type="button">إغلاق</button>
+      </div>
+      <form id="addPlaceForm">
+        <label class="field-label" for="placeTitleInput">اسم المكان *</label>
+        <input id="placeTitleInput" class="field" type="text" placeholder="مثال: كوفي كورت" required maxlength="80" />
+
+        <label class="field-label" for="placeCategorySelect">التصنيف *</label>
+        <select id="placeCategorySelect" class="field" required></select>
+
+        <label class="field-label" for="placeImageInput">صور المكان من جوالك (تقدر تختار أكثر من صورة)</label>
+        <input id="placeImageInput" class="field" type="file" accept="image/*" multiple />
+
+        <label class="field-label" for="placeMapsUrlInput">رابط خرائط قوقل (اختياري)</label>
+        <input id="placeMapsUrlInput" class="field" type="url" placeholder="https://maps.app.goo.gl/..." />
+
+        <label class="field-label" for="placeDescInput">وصف مختصر</label>
+        <textarea id="placeDescInput" class="field" rows="3" placeholder="اكتب نبذة بسيطة عن المكان..."></textarea>
+
+        <label class="field-label" for="placeBestTimeInput">أفضل وقت للزيارة</label>
+        <input id="placeBestTimeInput" class="field" type="text" placeholder="مثال: العصر، أو المساء" maxlength="60" />
+
+        <label class="field-label" for="placeDiscovererInput">اسمك كمكتشف (اختياري)</label>
+        <input id="placeDiscovererInput" class="field" type="text" placeholder="مكتشف ديرتي" maxlength="40" />
+
+        <label class="check-row">
+          <input id="placeOpenNowInput" type="checkbox" checked />
+          <span>مفتوح حالياً</span>
+        </label>
+
+        <button id="submitPlaceBtn" class="btn primary" type="submit" style="width:100%;">نشر المكان فوراً</button>
+        <div id="addPlaceMsg"></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="editPlaceModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 class="modal-title">تعديل المكان</h3>
+        <button id="closeEditPlaceBtn" class="btn" type="button">إغلاق</button>
+      </div>
+      <form id="editPlaceForm">
+        <label class="field-label" for="editTitleInput">اسم المكان *</label>
+        <input id="editTitleInput" class="field" type="text" required maxlength="80" />
+
+        <label class="field-label" for="editCategorySelect">التصنيف *</label>
+        <select id="editCategorySelect" class="field" required></select>
+
+        <label class="field-label">الصور الحالية (اضغط × لحذف صورة)</label>
+        <div id="editThumbsGrid" class="edit-thumbs"></div>
+
+        <label class="field-label" for="editImageInput">إضافة صور جديدة (اختياري)</label>
+        <input id="editImageInput" class="field" type="file" accept="image/*" multiple />
+
+        <label class="field-label" for="editMapsUrlInput">رابط خرائط قوقل (اختياري)</label>
+        <input id="editMapsUrlInput" class="field" type="url" placeholder="https://maps.app.goo.gl/..." />
+
+        <label class="field-label" for="editDescInput">وصف مختصر</label>
+        <textarea id="editDescInput" class="field" rows="3"></textarea>
+
+        <label class="field-label" for="editBestTimeInput">أفضل وقت للزيارة</label>
+        <input id="editBestTimeInput" class="field" type="text" maxlength="60" />
+
+        <label class="check-row">
+          <input id="editOpenNowInput" type="checkbox" />
+          <span>مفتوح حالياً</span>
+        </label>
+
+        <button id="submitEditPlaceBtn" class="btn primary" type="submit" style="width:100%;">حفظ التعديلات</button>
+        <div id="editPlaceMsg"></div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    function showFatalError(msg) {
+      const list = document.getElementById('placesList');
+      if (list) { list.className = 'error'; list.textContent = msg; }
+      const badge = document.getElementById('cityBadge');
+      if (badge && badge.textContent === 'جاري التحميل...') badge.textContent = 'خطأ';
+    }
+    window.addEventListener('error', (e) => showFatalError(`خطأ في السكربت: ${e.message || 'غير معروف'}`));
+    window.addEventListener('unhandledrejection', (e) => showFatalError(`خطأ في الشبكة: ${e.reason?.message || e.reason || 'غير معروف'}`));
+
+    const SUPABASE_URL = 'https://otkawiswthtypehwyvsu.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_dDkBxjNfAJDfA4rfEDEw8A_FNYliAxC';
+    const STORAGE_BUCKET = 'Places';
+    const APP_SHARE_URL = 'https://deerti-og.jo0oker-10.workers.dev/';
+    const ADMIN_PIN = '2026';
+    const headers = { apikey: SUPABASE_KEY };
+
+    function getOrCreateKey(storageKey, prefix) {
+      try {
+        let v = localStorage.getItem(storageKey);
+        if (!v) { v = `${prefix}_${Math.random().toString(36).slice(2)}_${Date.now().toString(36)}`; localStorage.setItem(storageKey, v); }
+        return v;
+      } catch { return `${prefix}_temp`; }
+    }
+
+    const voterKey = getOrCreateKey('deerti_voter_key', 'v');
+    const ownerToken = getOrCreateKey('deerti_owner_token', 'o');
+    let isAdminMode = false;
+    let isAdminButtonRevealed = false;
+    try { isAdminMode = sessionStorage.getItem('deerti_admin_ok') === '1'; } catch {}
+    if (isAdminMode) isAdminButtonRevealed = true;
+
+    async function fetchTableCount(table) {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?select=*&limit=1`, {
+        method: 'GET',
+        headers: { ...headers, 'Prefer': 'count=exact' }
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status} - ${await res.text()}`);
+      const range = res.headers.get('content-range') || '';
+      const total = range.split('/')[1];
+      return Number(total || 0);
+    }
+
+    async function loadAdminStats() {
+      const bar = document.getElementById('adminStatsBar');
+      const textEl = document.getElementById('adminStatsText');
+      if (!bar || !textEl) return;
+      if (!isAdminMode) {
+        bar.classList.remove('visible');
+        return;
+      }
+      bar.classList.add('visible');
+      textEl.textContent = 'الزوار: ... · المسجّلون: ...';
+      try {
+        const [visitsCount, profilesCount] = await Promise.all([
+          fetchTableCount('app_visits'),
+          fetchTableCount('app_profiles')
+        ]);
+        textEl.textContent = `الزوار: ${visitsCount} · المسجّلون: ${profilesCount}`;
+      } catch (err) {
+        textEl.textContent = `تعذر جلب الإحصائيات: ${err?.message || 'تحقق من الجداول'}`;
+      }
+    }
+
+    document.getElementById('refreshStatsBtn').onclick = loadAdminStats;
+
+    function promptAdminUnlock() {
+      if (isAdminMode) {
+        isAdminMode = false;
+        try { sessionStorage.removeItem('deerti_admin_ok'); } catch {}
+        updateAdminButton();
+        loadAdminStats();
+        renderPlaces();
+        return;
+      }
+      const pin = prompt('أدخل الرقم السري للأدمن:');
+      if (pin === null) return;
+      if (pin === ADMIN_PIN) {
+        isAdminMode = true;
+        isAdminButtonRevealed = true;
+        try { sessionStorage.setItem('deerti_admin_ok', '1'); } catch {}
+        updateAdminButton();
+        loadAdminStats();
+        renderPlaces();
+      } else {
+        alert('الرقم السري غير صحيح.');
+      }
+    }
+
+    function unlockAdminFromUrlIfPresent() {
+      const params = new URLSearchParams(window.location.search || '');
+      const hashMatch = String(window.location.hash || '').match(/admin=([^&]+)/);
+      const code = params.get('admin') || (hashMatch ? decodeURIComponent(hashMatch[1]) : '');
+      if (code && code === ADMIN_PIN) {
+        isAdminMode = true;
+        isAdminButtonRevealed = true;
+        try { sessionStorage.setItem('deerti_admin_ok', '1'); } catch {}
+        params.delete('admin');
+        const cleanHash = String(window.location.hash || '').replace(/#?admin=[^&]+&?/, '');
+        const cleanQuery = params.toString();
+        history.replaceState(null, '', window.location.pathname + (cleanQuery ? `?${cleanQuery}` : '') + (cleanHash ? `#${cleanHash}` : ''));
+      }
+    }
+
+    let longPressTimer = null;
+    const brandEl = document.getElementById('brandTitle');
+    brandEl.addEventListener('contextmenu', (e) => e.preventDefault());
+    brandEl.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      clearTimeout(longPressTimer);
+      longPressTimer = setTimeout(() => {
+        isAdminButtonRevealed = true;
+        updateAdminButton();
+        promptAdminUnlock();
+      }, 650);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((evt) => {
+      brandEl.addEventListener(evt, () => clearTimeout(longPressTimer));
+    });
+
+    async function trackAppVisit() {
+      try {
+        const isPwa = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        await fetch(`${SUPABASE_URL}/rest/v1/app_visits?on_conflict=visitor_key`, {
+          method: 'POST',
+          headers: {
+            ...headers,
+            'Content-Type': 'application/json',
+            'Prefer': 'resolution=merge-duplicates,return=minimal'
+          },
+          body: JSON.stringify({
+            visitor_key: ownerToken,
+            platform: navigator.platform || 'unknown',
+            is_pwa: isPwa,
+            last_seen_at: new Date().toISOString()
+          })
+        });
+      } catch {}
+    }
+
+    async function syncProfileToSupabase(name) {
+      if (!name) return;
+      try {
+        await fetch(`${SUPABASE_URL}/rest/v1/app_profiles?on_conflict=owner_token`, {
+          method: 'POST',
+          headers: {
+            ...headers,
+            'Content-Type': 'application/json',
+            'Prefer': 'resolution=merge-duplicates,return=minimal'
+          },
+          body: JSON.stringify({
+            owner_token: ownerToken,
+            username: name,
+            updated_at: new Date().toISOString()
+          })
+        });
+      } catch {}
+    }
+
+    function getSavedUsername() {
+      try { return (localStorage.getItem('deerti_username') || '').trim(); } catch { return ''; }
+    }
+    function setSavedUsername(name) {
+      try {
+        if (name) localStorage.setItem('deerti_username', name);
+        else localStorage.removeItem('deerti_username');
+      } catch {}
+    }
+    function markProfilePromptSeen() {
+      try { localStorage.setItem('deerti_profile_prompt_seen', '1'); } catch {}
+    }
+    function hasSeenProfilePrompt() {
+      try { return localStorage.getItem('deerti_profile_prompt_seen') === '1'; } catch { return true; }
+    }
+    function updateProfileButton() {
+      const btn = document.getElementById('profileBtn');
+      if (!btn) return;
+      const name = getSavedUsername();
+      btn.textContent = name ? `اسمي: ${name}` : 'اسمي';
+    }
+    function openProfileModal() {
+      document.getElementById('profileNameInput').value = getSavedUsername();
+      document.getElementById('profileMsg').textContent = '';
+      document.getElementById('profileModal').classList.add('open');
+    }
+    function closeProfileModal() {
+      markProfilePromptSeen();
+      document.getElementById('profileModal').classList.remove('open');
+    }
+
+    document.getElementById('profileBtn').onclick = openProfileModal;
+    document.getElementById('closeProfileBtn').onclick = closeProfileModal;
+    document.getElementById('profileForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('profileNameInput').value.trim();
+      setSavedUsername(name);
+      if (name) await syncProfileToSupabase(name);
+      markProfilePromptSeen();
+      updateProfileButton();
+      if (isAdminMode) loadAdminStats();
+      const msg = document.getElementById('profileMsg');
+      msg.className = 'msg-ok';
+      msg.textContent = name ? `تم حفظ الاسم: ${name}` : 'تم مسح الاسم.';
+      setTimeout(closeProfileModal, 500);
+    };
+    document.getElementById('clearProfileBtn').onclick = () => {
+      setSavedUsername('');
+      document.getElementById('profileNameInput').value = '';
+      updateProfileButton();
+      const msg = document.getElementById('profileMsg');
+      msg.className = 'msg-ok';
+      msg.textContent = 'تم مسح الاسم المحفوظ.';
+    };
+
+    let allPlaces = [], allCategories = [], ratingsByPlace = {}, commentsCountByPlace = {};
+    let activeCityId = null, activeCategoryId = 'all', onlyOpenNow = false, searchQuery = '', currentPlaceId = null, editingPlaceId = null;
+    let editableImages = [];
+    let focusedPlaceId = null;
+    let sharingPlaceId = null;
+
+    let lbImages = [];
+    let lbIndex = 0;
+    let lbTitle = '';
+    let touchStartX = 0;
+
+    const escapeHtml = (s = '') => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+    function applyCategoryTheme(catId) {
+      document.body.classList.remove('theme-food', 'theme-nature', 'theme-sea', 'theme-heritage');
+      if (catId === 'all') return;
+      const name = getCategoryName(catId);
+      if (/مطاعم|كوفي|قهوة|أكل/i.test(name)) document.body.classList.add('theme-food');
+      else if (/طبيعة|واحات|نخيل|بر|منتزه/i.test(name)) document.body.classList.add('theme-nature');
+      else if (/بحر|ساحل|شاطئ/i.test(name)) document.body.classList.add('theme-sea');
+      else if (/تراث|تاريخ|متحف|قصر/i.test(name)) document.body.classList.add('theme-heritage');
+    }
+
+    function getFocusedPlaceIdFromUrl() {
+      const params = new URLSearchParams(window.location.search || '');
+      const qPlace = params.get('place');
+      if (qPlace) return decodeURIComponent(qPlace);
+      const m = String(window.location.hash || '').match(/place=([^&]+)/);
+      return m ? decodeURIComponent(m[1]) : null;
+    }
+
+    function clearFocusedPlaceUrl() {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('place');
+      url.hash = '';
+      history.replaceState(null, '', url.pathname + url.search);
+    }
+
+    function getPlaceImages(p) {
+      const list = Array.isArray(p.images) ? p.images.filter(Boolean) : [];
+      if (list.length) return list;
+      return p.image_url ? [p.image_url] : [];
+    }
+
+    function getCategoryName(catId) {
+      const cat = allCategories.find(c => String(c.id) === String(catId));
+      return cat?.name_ar || '';
+    }
+
+    function getPlaceShareUrl(p) {
+      return `${APP_SHARE_URL.replace(/\/+$/, '')}/?place=${encodeURIComponent(p.id)}`;
+    }
+
+    function buildShareText(p) {
+      const st = ratingsByPlace[p.id];
+      const ratingText = st ? `★ ${st.avg} (${st.count})` : (p.rating ? `★ ${p.rating}` : '');
+      const lines = [`📍 ${p.title || 'مكان في ديرتي'}${ratingText ? ` — ${ratingText}` : ''}`];
+      if (p.description) lines.push(String(p.description).trim());
+      if (p.best_time) lines.push(`🕒 أفضل وقت: ${p.best_time}`);
+      if (p.maps_url) lines.push(`🗺️ الخريطة: ${p.maps_url}`);
+      lines.push('');
+      lines.push(getPlaceShareUrl(p));
+      return lines.join('\n');
+    }
+
+    function openShareSheetFallback(p) {
+      sharingPlaceId = p.id;
+      document.getElementById('shareModalTitle').textContent = `مشاركة: ${p.title || 'مكان'}`;
+      document.getElementById('shareMsg').textContent = '';
+      document.getElementById('shareModal').classList.add('open');
+    }
+
+    async function handleSharePlace(placeId) {
+      const p = allPlaces.find(x => String(x.id) === String(placeId));
+      if (!p) return;
+      const text = buildShareText(p);
+      if (navigator.share) {
+        try {
+          await navigator.share({ text });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      openShareSheetFallback(p);
+    }
+
+    document.getElementById('closeShareModalBtn').onclick = () => {
+      document.getElementById('shareModal').classList.remove('open');
+      sharingPlaceId = null;
+    };
+
+    document.getElementById('shareWaBtn').onclick = () => {
+      const p = allPlaces.find(x => String(x.id) === String(sharingPlaceId));
+      if (!p) return;
+      window.open(`https://wa.me/?text=${encodeURIComponent(buildShareText(p))}`, '_blank', 'noopener,noreferrer');
+    };
+
+    document.getElementById('shareXBtn').onclick = () => {
+      const p = allPlaces.find(x => String(x.id) === String(sharingPlaceId));
+      if (!p) return;
+      window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(buildShareText(p))}`, '_blank', 'noopener,noreferrer');
+    };
+
+    document.getElementById('shareCopyBtn').onclick = async () => {
+      const p = allPlaces.find(x => String(x.id) === String(sharingPlaceId));
+      const msg = document.getElementById('shareMsg');
+      if (!p) return;
+      try {
+        await navigator.clipboard.writeText(buildShareText(p));
+        msg.className = 'msg-ok';
+        msg.textContent = 'تم نسخ الرابط والنص.';
+      } catch {
+        msg.className = 'msg-err';
+        msg.textContent = 'تعذر النسخ تلقائياً.';
+      }
+    };
+
+    function renderEditThumbs() {
+      const grid = document.getElementById('editThumbsGrid');
+      if (!editableImages.length) {
+        grid.innerHTML = '<div class="rating-hint" style="grid-column:1/-1;">لا توجد صور حالياً.</div>';
+        return;
+      }
+      grid.innerHTML = editableImages.map((url, idx) => `
+        <div class="edit-thumb">
+          <img src="${escapeHtml(url)}" alt="صورة ${idx + 1}" />
+          <button type="button" class="edit-thumb-del" data-idx="${idx}" aria-label="حذف الصورة">×</button>
+        </div>
+      `).join('');
+      grid.querySelectorAll('.edit-thumb-del').forEach(btn => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.idx);
+          editableImages.splice(i, 1);
+          renderEditThumbs();
+        };
+      });
+    }
+
+    function renderLightbox() {
+      const modal = document.getElementById('lightboxModal');
+      const img = document.getElementById('lightboxImg');
+      const counter = document.getElementById('lightboxCounter');
+      const titleEl = document.getElementById('lightboxTitle');
+      const prevBtn = document.getElementById('lightboxPrevBtn');
+      const nextBtn = document.getElementById('lightboxNextBtn');
+      const dotsEl = document.getElementById('lightboxDots');
+
+      if (!lbImages.length) return;
+      lbIndex = Math.max(0, Math.min(lbImages.length - 1, lbIndex));
+
+      titleEl.textContent = lbTitle;
+      img.src = lbImages[lbIndex];
+      img.alt = `${lbTitle} - صورة ${lbIndex + 1}`;
+      counter.textContent = `${lbIndex + 1} / ${lbImages.length}`;
+
+      const hasMany = lbImages.length > 1;
+      prevBtn.style.display = hasMany ? 'flex' : 'none';
+      nextBtn.style.display = hasMany ? 'flex' : 'none';
+      prevBtn.disabled = lbIndex === 0;
+      nextBtn.disabled = lbIndex === lbImages.length - 1;
+
+      dotsEl.innerHTML = hasMany
+        ? lbImages.map((_, i) => `<button type="button" class="lightbox-dot ${i === lbIndex ? 'active' : ''}" data-i="${i}" aria-label="صورة ${i + 1}"></button>`).join('')
+        : '';
+
+      dotsEl.querySelectorAll('.lightbox-dot').forEach(dot => {
+        dot.onclick = () => { lbIndex = Number(dot.dataset.i); renderLightbox(); };
+      });
+
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+    }
+
+    function openLightbox(placeId, startIndex = 0) {
+      const p = allPlaces.find(x => String(x.id) === String(placeId));
+      if (!p) return;
+      const imgs = getPlaceImages(p);
+      if (!imgs.length) return;
+      lbImages = imgs;
+      lbIndex = startIndex;
+      lbTitle = p.title || '';
+      renderLightbox();
+    }
+
+    function closeLightbox() {
+      const modal = document.getElementById('lightboxModal');
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
+      lbImages = [];
+      lbIndex = 0;
+    }
+
+    document.getElementById('closeLightboxBtn').onclick = closeLightbox;
+    document.getElementById('lightboxPrevBtn').onclick = () => { if (lbIndex > 0) { lbIndex--; renderLightbox(); } };
+    document.getElementById('lightboxNextBtn').onclick = () => { if (lbIndex < lbImages.length - 1) { lbIndex++; renderLightbox(); } };
+
+    document.getElementById('lightboxModal').addEventListener('click', (e) => {
+      if (e.target.id === 'lightboxModal' || e.target.id === 'lightboxStage') closeLightbox();
+    });
+
+    const lbStage = document.getElementById('lightboxStage');
+    lbStage.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].clientX; }, { passive: true });
+    lbStage.addEventListener('touchend', (e) => {
+      const diff = e.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(diff) < 40) return;
+      if (diff > 0 && lbIndex > 0) { lbIndex--; renderLightbox(); }
+      else if (diff < 0 && lbIndex < lbImages.length - 1) { lbIndex++; renderLightbox(); }
+    }, { passive: true });
+
+    document.addEventListener('keydown', (e) => {
+      if (!document.getElementById('lightboxModal').classList.contains('open')) return;
+      if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'ArrowRight' && lbIndex > 0) { lbIndex--; renderLightbox(); }
+      if (e.key === 'ArrowLeft' && lbIndex < lbImages.length - 1) { lbIndex++; renderLightbox(); }
+    });
+
+    function updateAdminButton() {
+      const btn = document.getElementById('adminToggleBtn');
+      if (!btn) return;
+      btn.classList.toggle('visible', isAdminButtonRevealed || isAdminMode);
+      btn.textContent = isAdminMode ? 'أدمن ✓' : 'أدمن';
+      btn.classList.toggle('admin-on', isAdminMode);
+    }
+
+    document.getElementById('adminToggleBtn').onclick = promptAdminUnlock;
+
+    async function fetchTable(query, timeoutMs = 12000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/${query}`, { headers, signal: controller.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status} - ${await res.text()}`);
+        return await res.json();
+      } catch (err) {
+        if (err.name === 'AbortError') throw new Error('انتهت مهلة الاتصال بـ Supabase');
+        throw err;
+      } finally { clearTimeout(timer); }
+    }
+
+    async function loadRatings() {
+      try {
+        const rows = await fetchTable('place_ratings?select=place_id,voter_key,rating');
+        const map = {};
+        for (const r of rows) {
+          if (!map[r.place_id]) map[r.place_id] = { sum: 0, count: 0, myRating: 0 };
+          map[r.place_id].sum += Number(r.rating);
+          map[r.place_id].count += 1;
+          if (r.voter_key === voterKey) map[r.place_id].myRating = Number(r.rating);
+        }
+        ratingsByPlace = Object.fromEntries(Object.entries(map).map(([id, d]) => [id, { avg: (d.sum/d.count).toFixed(1), count: d.count, myRating: d.myRating }]));
+      } catch { ratingsByPlace = {}; }
+    }
+
+    async function loadCommentsCounts() {
+      try {
+        const rows = await fetchTable('place_comments?status=eq.approved&select=place_id');
+        const map = {};
+        for (const r of rows) {
+          map[r.place_id] = (map[r.place_id] || 0) + 1;
+        }
+        commentsCountByPlace = map;
+      } catch { commentsCountByPlace = {}; }
+    }
+
+    async function ratePlace(placeId, stars) {
+      try {
+        const existing = await fetchTable(`place_ratings?place_id=eq.${encodeURIComponent(placeId)}&voter_key=eq.${encodeURIComponent(voterKey)}&select=id`);
+        const res = existing?.length
+          ? await fetch(`${SUPABASE_URL}/rest/v1/place_ratings?id=eq.${encodeURIComponent(existing[0].id)}`, { method: 'PATCH', headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ rating: stars }) })
+          : await fetch(`${SUPABASE_URL}/rest/v1/place_ratings`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ place_id: placeId, voter_key: voterKey, rating: stars }) });
+        if (!res.ok) throw new Error(`HTTP ${res.status} - ${await res.text()}`);
+        await loadRatings();
+        const stats = ratingsByPlace[placeId];
+        if (stats) {
+          await fetch(`${SUPABASE_URL}/rest/v1/places?id=eq.${encodeURIComponent(placeId)}`, { method: 'PATCH', headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ rating: Number(stats.avg) }) });
+          const target = allPlaces.find(p => String(p.id) === String(placeId));
+          if (target) target.rating = Number(stats.avg);
+        }
+        renderPlaces();
+      } catch (err) { alert(`تعذر حفظ التقييم: ${err.message}`); }
+    }
+
+    async function deletePlace(placeId, title, btn) {
+      if (!confirm(`متأكد تبي تحذف مشاركة «${title}»؟`)) return;
+      btn.disabled = true; btn.textContent = 'جاري الحذف...';
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/delete_own_place`, {
+          method: 'POST',
+          headers: { ...headers, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            p_place_id: placeId,
+            p_owner_token: ownerToken
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status} - ${await res.text()}`);
+        const deleted = await res.json();
+        if (!deleted) {
+          throw new Error('ما تقدر تحذف إلا المشاركات اللي أضفتها من هذا الجهاز.');
+        }
+        allPlaces = allPlaces.filter(p => String(p.id) !== String(placeId));
+        if (String(focusedPlaceId) === String(placeId)) {
+          focusedPlaceId = null;
+          clearFocusedPlaceUrl();
+        }
+        renderPlaces();
+      } catch (err) {
+        alert(`تعذر حذف المشاركة: ${err.message}`);
+        btn.disabled = false;
+        btn.textContent = 'حذف';
+      }
+    }
+
+    function openEditPlaceModal(placeId) {
+      const p = allPlaces.find(x => String(x.id) === String(placeId));
+      if (!p) return;
+      editingPlaceId = p.id;
+      editableImages = [...getPlaceImages(p)];
+      document.getElementById('editTitleInput').value = p.title || '';
+      document.getElementById('editCategorySelect').value = p.category_id || '';
+      document.getElementById('editImageInput').value = '';
+      document.getElementById('editMapsUrlInput').value = p.maps_url || '';
+      document.getElementById('editDescInput').value = p.description || '';
+      document.getElementById('editBestTimeInput').value = p.best_time || '';
+      document.getElementById('editOpenNowInput').checked = Boolean(p.is_open_now);
+      document.getElementById('editPlaceMsg').textContent = '';
+      renderEditThumbs();
+      document.getElementById('editPlaceModal').classList.add('open');
+    }
+
+    document.getElementById('closeEditPlaceBtn').onclick = () => {
+      document.getElementById('editPlaceModal').classList.remove('open');
+      editingPlaceId = null;
+      editableImages = [];
+    };
+
+    document.getElementById('editPlaceForm').onsubmit = async (e) => {
+      e.preventDefault();
+      if (!editingPlaceId) return;
+      const extraFiles = Array.from(document.getElementById('editImageInput').files || []);
+      const msg = document.getElementById('editPlaceMsg');
+      const btn = document.getElementById('submitEditPlaceBtn');
+      btn.disabled = true; msg.className = 'status';
+      msg.textContent = extraFiles.length ? `جاري رفع ${extraFiles.length} صور وحفظ التعديلات...` : 'جاري حفظ التعديلات...';
+
+      try {
+        const uploadedExtra = await uploadPlaceImages(extraFiles);
+        const finalImages = [...editableImages, ...uploadedExtra];
+
+        const payload = {
+          title: document.getElementById('editTitleInput').value.trim(),
+          category_id: document.getElementById('editCategorySelect').value,
+          maps_url: document.getElementById('editMapsUrlInput').value.trim() || null,
+          description: document.getElementById('editDescInput').value.trim() || null,
+          best_time: document.getElementById('editBestTimeInput').value.trim() || null,
+          is_open_now: document.getElementById('editOpenNowInput').checked,
+          images: finalImages,
+          image_url: finalImages[0] || null,
+        };
+
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/places?id=eq.${encodeURIComponent(editingPlaceId)}`, {
+          method: 'PATCH',
+          headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=representation' },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status} - ${await res.text()}`);
+        const updated = await res.json();
+        allPlaces = allPlaces.map(p => String(p.id) === String(editingPlaceId) ? { ...p, ...(updated?.[0] || payload) } : p);
+        renderPlaces();
+        msg.className = 'msg-ok'; msg.textContent = 'تم حفظ التعديلات بنجاح.';
+        setTimeout(() => {
+          document.getElementById('editPlaceModal').classList.remove('open');
+          editingPlaceId = null;
+          editableImages = [];
+        }, 600);
+      } catch (err) {
+        msg.className = 'msg-err'; msg.textContent = `فشل التعديل: ${err.message}`;
+      } finally { btn.disabled = false; }
+    };
+
+    function renderCategories(categories) {
+      const bar = document.getElementById('categoriesBar');
+      const list = Array.isArray(categories) ? [...categories] : [];
+      list.sort((a, b) => {
+        const aName = String(a?.name_ar || '');
+        const bName = String(b?.name_ar || '');
+        const aTop = (aName.indexOf('مطاعم') !== -1 || aName.indexOf('كوفي') !== -1) ? 0 : 1;
+        const bTop = (bName.indexOf('مطاعم') !== -1 || bName.indexOf('كوفي') !== -1) ? 0 : 1;
+        return aTop - bTop;
+      });
+      const items = [{ id: 'all', name_ar: 'الكل' }, ...list];
+      bar.innerHTML = items.map(c => `<button class="chip ${c.id === activeCategoryId ? 'active' : ''}" data-id="${c.id}" type="button">${escapeHtml(c.name_ar)}</button>`).join('');
+      bar.querySelectorAll('.chip').forEach(btn => btn.onclick = () => {
+        activeCategoryId = btn.dataset.id;
+        applyCategoryTheme(activeCategoryId);
+        renderCategories(categories);
+        renderPlaces();
+      });
+      const optionsHtml = list.map(c => `<option value="${c.id}">${escapeHtml(c.name_ar)}</option>`).join('');
+      document.getElementById('placeCategorySelect').innerHTML = optionsHtml;
+      document.getElementById('editCategorySelect').innerHTML = optionsHtml;
+    }
+
+    function renderPlaces() {
+      const list = document.getElementById('placesList');
+      const q = searchQuery.trim().toLowerCase();
+      const basePlaces = focusedPlaceId
+        ? allPlaces.filter(p => String(p.id) === String(focusedPlaceId))
+        : allPlaces;
+
+      const filtered = basePlaces.filter(p =>
+        (activeCategoryId === 'all' || String(p.category_id) === String(activeCategoryId)) &&
+        (!onlyOpenNow || Boolean(p.is_open_now)) &&
+        (!q || `${p.title||''} ${p.description||''} ${p.discoverer_name||''}`.toLowerCase().includes(q))
+      );
+
+      const focusedPlace = focusedPlaceId ? allPlaces.find(p => String(p.id) === String(focusedPlaceId)) : null;
+      const focusBanner = focusedPlaceId ? `
+        <div class="card focus-banner">
+          <div>
+            <div style="font-size:11px;color:var(--muted);">مشاركة مباشرة</div>
+            <div style="font-size:13px;color:var(--accent);font-weight:700;">${escapeHtml(focusedPlace?.title || 'مكان محدد')}</div>
+          </div>
+          <button id="showAllPlacesBtn" class="btn sm" type="button">عرض كل الأماكن</button>
+        </div>
+      ` : '';
+
+      if (!filtered.length) {
+        list.className = 'status';
+        list.innerHTML = `${focusBanner}<div>${focusedPlaceId ? 'المشاركة المطلوبة غير موجودة أو تم حذفها.' : 'لا توجد أماكن مطابقة للبحث أو الفلتر الحالي.'}</div>`;
+        const showAllBtn = document.getElementById('showAllPlacesBtn');
+        if (showAllBtn) {
+          showAllBtn.onclick = () => {
+            focusedPlaceId = null;
+            clearFocusedPlaceUrl();
+            renderPlaces();
+          };
+        }
+        return;
+      }
+
+      list.className = '';
+      list.innerHTML = focusBanner + filtered.map(p => {
+        const st = ratingsByPlace[p.id], myStar = st?.myRating || 0;
+        const cCount = commentsCountByPlace[p.id] || 0;
+        const canManage = isAdminMode || (p.owner_token && p.owner_token === ownerToken);
+        const imgs = getPlaceImages(p);
+        const catName = p.tag_label || getCategoryName(p.category_id);
+        return `<div class="card">
+          ${imgs.length ? `
+            <div class="gallery-wrap">
+              <div class="gallery" data-total="${imgs.length}">
+                ${imgs.map((url, idx) => `<img class="card-img" data-place-id="${p.id}" data-img-index="${idx}" src="${escapeHtml(url)}" alt="${escapeHtml(p.title)}" loading="lazy" />`).join('')}
+              </div>
+              ${imgs.length > 1 ? `<span class="gallery-badge">1 / ${imgs.length}</span>` : ''}
+            </div>
+            ${imgs.length > 1 ? `
+              <div class="gallery-dots">
+                ${imgs.map((_, idx) => `<button type="button" class="gallery-dot ${idx === 0 ? 'active' : ''}" data-idx="${idx}" aria-label="صورة ${idx + 1}"></button>`).join('')}
+              </div>
+            ` : ''}
+          ` : ''}
+          <div class="card-body">
+            <div class="card-top">
+              <h2 class="title">${escapeHtml(p.title)}</h2>
+              <span class="rating">★ ${st ? st.avg : (p.rating ?? '-')}${st ? ` (${st.count})` : ''}</span>
+            </div>
+            <div class="badges-row">
+              ${catName ? `<span class="tag">${escapeHtml(catName)}</span>` : ''}
+              <span class="status-pill ${p.is_open_now ? 'open' : 'closed'}">${p.is_open_now ? 'مفتوح الآن' : 'مغلق حالياً'}</span>
+            </div>
+            ${p.description ? `<p class="desc">${escapeHtml(p.description)}</p>` : ''}
+            <div class="meta">
+              ${p.best_time ? `<span>🕒 ${escapeHtml(p.best_time)}</span>` : ''}
+              <span>المكتشف: ${escapeHtml(p.discoverer_name || 'مكتشف ديرتي')}</span>
+            </div>
+            <div class="stars-row">
+              <div class="stars" data-place-id="${p.id}">${[1,2,3,4,5].map(n => `<button type="button" class="star-btn ${n <= myStar ? 'active' : ''}" data-star="${n}">★</button>`).join('')}</div>
+              <span class="rating-hint">${myStar ? `تقييمك: ${myStar}/5` : 'قيّم المكان'}</span>
+            </div>
+            <div class="card-actions">
+              ${p.maps_url ? `<a class="btn map" href="${escapeHtml(p.maps_url)}" target="_blank" rel="noopener noreferrer">الخريطة</a>` : ''}
+              <button class="btn share share-place" data-id="${p.id}" type="button">مشاركة</button>
+              <button class="btn open-comments" data-id="${p.id}" data-title="${escapeHtml(p.title)}" type="button">التعليقات${cCount ? ` (${cCount})` : ''}</button>
+              ${canManage ? `<button class="btn edit-place" data-id="${p.id}" type="button">تعديل</button>` : ''}
+              ${canManage ? `<button class="btn danger delete-place" data-id="${p.id}" data-title="${escapeHtml(p.title)}" type="button">حذف</button>` : ''}
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+
+      const showAllBtn = document.getElementById('showAllPlacesBtn');
+      if (showAllBtn) {
+        showAllBtn.onclick = () => {
+          focusedPlaceId = null;
+          clearFocusedPlaceUrl();
+          renderPlaces();
+        };
+      }
+
+      list.querySelectorAll('.card-img').forEach(img => {
+        img.onclick = () => openLightbox(img.dataset.placeId, Number(img.dataset.imgIndex || 0));
+      });
+
+      list.querySelectorAll('.card').forEach(card => {
+        const gal = card.querySelector('.gallery');
+        if (!gal) return;
+        const badge = card.querySelector('.gallery-badge');
+        const dots = Array.from(card.querySelectorAll('.gallery-dot'));
+        const total = Number(gal.dataset.total || 1);
+        dots.forEach(dot => {
+          dot.onclick = () => {
+            const i = Number(dot.dataset.idx);
+            gal.scrollTo({ left: i * gal.clientWidth, behavior: 'smooth' });
+          };
+        });
+        gal.addEventListener('scroll', () => {
+          const idx = Math.min(total - 1, Math.max(0, Math.round(gal.scrollLeft / Math.max(1, gal.clientWidth))));
+          if (badge) badge.textContent = `${idx + 1} / ${total}`;
+          dots.forEach((d, i) => d.classList.toggle('active', i === idx));
+        }, { passive: true });
+      });
+
+      list.querySelectorAll('.stars').forEach(box => box.querySelectorAll('.star-btn').forEach(btn => btn.onclick = () => ratePlace(box.dataset.placeId, Number(btn.dataset.star))));
+      list.querySelectorAll('.share-place').forEach(btn => btn.onclick = () => handleSharePlace(btn.dataset.id));
+      list.querySelectorAll('.open-comments').forEach(btn => btn.onclick = () => openCommentsModal(btn.dataset.id, btn.dataset.title));
+      list.querySelectorAll('.edit-place').forEach(btn => btn.onclick = () => openEditPlaceModal(btn.dataset.id));
+      list.querySelectorAll('.delete-place').forEach(btn => btn.onclick = () => deletePlace(btn.dataset.id, btn.dataset.title, btn));
+    }
+
+    document.getElementById('searchInput').addEventListener('input', e => { searchQuery = e.target.value; renderPlaces(); });
+    document.getElementById('openNowBtn').addEventListener('click', e => { onlyOpenNow = !onlyOpenNow; e.currentTarget.classList.toggle('active', onlyOpenNow); renderPlaces(); });
+
+    async function loadComments(placeId) {
+      const box = document.getElementById('commentsList'); box.className = 'status'; box.textContent = 'جاري تحميل التعليقات...';
+      try {
+        const rows = await fetchTable(`place_comments?place_id=eq.${encodeURIComponent(placeId)}&status=eq.approved&order=created_at.desc`);
+        if (!rows.length) { box.textContent = 'لا توجد تعليقات بعد. كن أول من يعلق!'; return; }
+        box.className = ''; box.innerHTML = rows.map(c => `<div class="comment-item"><div class="comment-author">${escapeHtml(c.author_name || 'زائر ديرتي')}</div><p class="comment-body">${escapeHtml(c.body)}</p></div>`).join('');
+      } catch (err) { box.className = 'msg-err'; box.textContent = `تعذر تحميل التعليقات: ${err.message}`; }
+    }
+
+    function openCommentsModal(placeId, title) {
+      currentPlaceId = placeId;
+      document.getElementById('modalPlaceTitle').textContent = `تعليقات: ${title}`;
+      document.getElementById('commentMsg').textContent = '';
+      document.getElementById('commentForm').reset();
+      const saved = getSavedUsername();
+      if (saved) document.getElementById('authorInput').value = saved;
+      document.getElementById('commentsModal').classList.add('open');
+      loadComments(placeId);
+    }
+    document.getElementById('closeModalBtn').onclick = () => { document.getElementById('commentsModal').classList.remove('open'); currentPlaceId = null; };
+
+    document.getElementById('commentForm').onsubmit = async e => {
+      e.preventDefault(); if (!currentPlaceId) return;
+      const author = document.getElementById('authorInput').value.trim() || getSavedUsername() || 'زائر ديرتي';
+      const body = document.getElementById('bodyInput').value.trim();
+      const msg = document.getElementById('commentMsg'), btn = document.getElementById('submitCommentBtn');
+      if (body.length < 2) { msg.className = 'msg-err'; msg.textContent = 'اكتب تعليقاً أطول شوي.'; return; }
+      btn.disabled = true; msg.textContent = '';
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/place_comments`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify({ place_id: currentPlaceId, author_name: author, body, status: 'approved' }) });
+        if (!res.ok) throw new Error(`HTTP ${res.status} - ${await res.text()}`);
+        document.getElementById('commentForm').reset();
+        const saved = getSavedUsername();
+        if (saved) document.getElementById('authorInput').value = saved;
+        msg.className = 'msg-ok'; msg.textContent = 'تم نشر تعليقك بنجاح.';
+        commentsCountByPlace[currentPlaceId] = (commentsCountByPlace[currentPlaceId] || 0) + 1;
+        renderPlaces();
+        await loadComments(currentPlaceId);
+      } catch (err) { msg.className = 'msg-err'; msg.textContent = `فشل الإرسال: ${err.message}`; } finally { btn.disabled = false; }
+    };
+
+    async function uploadSingleImage(file) {
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const path = `uploads/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext || 'jpg'}`;
+      const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${STORAGE_BUCKET}/${path}`, { method: 'POST', headers: { ...headers, 'Content-Type': file.type || 'image/jpeg', 'x-upsert': 'true' }, body: file });
+      if (!res.ok) throw new Error(`فشل رفع الصورة: HTTP ${res.status} - ${await res.text()}`);
+      return `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${path}`;
+    }
+
+    async function uploadPlaceImages(files = []) {
+      const urls = [];
+      for (const file of files) {
+        urls.push(await uploadSingleImage(file));
+      }
+      return urls;
+    }
+
+    document.getElementById('openAddPlaceBtn').onclick = () => {
+      document.getElementById('addPlaceMsg').textContent = '';
+      document.getElementById('addPlaceForm').reset();
+      const saved = getSavedUsername();
+      if (saved) document.getElementById('placeDiscovererInput').value = saved;
+      document.getElementById('addPlaceModal').classList.add('open');
+    };
+    document.getElementById('closeAddPlaceBtn').onclick = () => document.getElementById('addPlaceModal').classList.remove('open');
+
+    document.getElementById('addPlaceForm').onsubmit = async e => {
+      e.preventDefault();
+      const title = document.getElementById('placeTitleInput').value.trim(), category_id = document.getElementById('placeCategorySelect').value;
+      const imageFiles = Array.from(document.getElementById('placeImageInput').files || []), maps_url = document.getElementById('placeMapsUrlInput').value.trim();
+      const description = document.getElementById('placeDescInput').value.trim(), best_time = document.getElementById('placeBestTimeInput').value.trim();
+      const discoverer_name = document.getElementById('placeDiscovererInput').value.trim() || getSavedUsername() || 'مكتشف ديرتي', is_open_now = document.getElementById('placeOpenNowInput').checked;
+      const msg = document.getElementById('addPlaceMsg'), btn = document.getElementById('submitPlaceBtn');
+      if (title.length < 2) { msg.className = 'msg-err'; msg.textContent = 'اكتب اسم مكان واضح.'; return; }
+      btn.disabled = true; msg.className = 'status';
+      msg.textContent = imageFiles.length ? `جاري رفع ${imageFiles.length} صور ونشر المكان...` : 'جاري نشر المكان...';
+      try {
+        const images = await uploadPlaceImages(imageFiles);
+        const image_url = images[0] || null;
+        const payload = { title, category_id, image_url, images, maps_url: maps_url || null, description: description || null, best_time: best_time || null, discoverer_name, owner_token: ownerToken, is_open_now, status: 'approved' };
+        if (activeCityId) payload.city_id = activeCityId;
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/places`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify(payload) });
+        if (!res.ok) throw new Error(`HTTP ${res.status} - ${await res.text()}`);
+        const created = await res.json();
+        allPlaces = Array.isArray(created) && created[0] ? [created[0], ...allPlaces] : await fetchTable('places?status=eq.approved&order=created_at.desc');
+        renderPlaces(); document.getElementById('addPlaceForm').reset(); msg.className = 'msg-ok'; msg.textContent = 'تم نشر المكان بنجاح وظهر في القائمة!';
+      } catch (err) { msg.className = 'msg-err'; msg.textContent = `فشل النشر: ${err.message}`; } finally { btn.disabled = false; }
+    };
+
+    window.addEventListener('hashchange', () => {
+      focusedPlaceId = getFocusedPlaceIdFromUrl();
+      renderPlaces();
+    });
+
+    async function init() {
+      unlockAdminFromUrlIfPresent();
+      updateProfileButton();
+      updateAdminButton();
+      loadAdminStats();
+      trackAppVisit();
+      const savedName = getSavedUsername();
+      if (savedName) syncProfileToSupabase(savedName);
+      focusedPlaceId = getFocusedPlaceIdFromUrl();
+      try {
+        const [cities, categories, places] = await Promise.all([
+          fetchTable('cities?is_active=eq.true&order=sort_order.asc'),
+          fetchTable('categories?is_active=eq.true&order=sort_order.asc'),
+          fetchTable('places?status=eq.approved&order=created_at.desc'),
+        ]);
+        activeCityId = cities[0]?.id || null;
+        document.getElementById('cityBadge').textContent = cities[0]?.name_ar || 'لا توجد مدينة';
+        allCategories = categories; allPlaces = places;
+        await Promise.all([loadRatings(), loadCommentsCounts()]);
+        renderCategories(categories); renderPlaces();
+        if (!getSavedUsername() && !hasSeenProfilePrompt()) {
+          openProfileModal();
+        }
+      } catch (err) { showFatalError(`حدث خطأ في الاتصال: ${err.message}`); }
+    }
+
+    init();
+  </script>
+</body>
+</html>
