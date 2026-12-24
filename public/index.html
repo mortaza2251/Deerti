@@ -461,6 +461,48 @@
     }
     .toast.show { opacity: 1; visibility: visible; }
     button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    /* الترحيب وزر "وين أروح؟" */
+    .welcome { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .welcome-text { min-width: 0; text-shadow: 0 1px 8px rgba(0,0,0,0.7); }
+    .welcome-hi { font-size: 18px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .welcome-sub { font-size: 14px; color: #d5d9de; margin-top: 2px; }
+    .lucky-btn {
+      flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 16px;
+      border: none; border-radius: 999px; background: var(--accent); color: #111; font-size: 15px; font-weight: 700; cursor: pointer;
+    }
+    .lucky-btn svg, .chip svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    .lucky-btn svg { width: 20px; height: 20px; }
+    .lucky-photo { width: 100%; height: 210px; object-fit: cover; display: block; border-radius: 14px; background: #232730; }
+    .lucky-name { font-size: 22px; font-weight: 800; text-align: center; margin: 16px 0 4px; line-height: 1.4; min-height: 31px; }
+    .lucky-cat { text-align: center; color: var(--accent); font-size: 14px; min-height: 20px; margin-bottom: 16px; }
+    .lucky-rolling .lucky-name { opacity: 0.55; }
+    .lucky-rolling .lucky-photo { visibility: hidden; }
+    .lucky-frame { border-radius: 14px; overflow: hidden; background: #232730; }
+    .lucky-rolling .lucky-frame { background: linear-gradient(90deg, #1d212b 25%, #333a49 50%, #1d212b 75%); background-size: 200% 100%; animation: shimmer 0.8s linear infinite; }
+    .lucky-actions { display: flex; gap: 8px; }
+    .lucky-actions .btn { flex: 1; min-height: 48px; font-size: 15px; }
+    /* أيقونات التصنيفات والحالة فوق الصورة */
+    .chip { display: inline-flex; align-items: center; gap: 7px; flex: none; }
+    .chip svg { width: 17px; height: 17px; }
+    .card { border-radius: 20px; }
+    .card-img { height: 184px; }
+    .gallery-wrap::after {
+      content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(180deg, rgba(0,0,0,0.32) 0%, transparent 34%, transparent 72%, rgba(0,0,0,0.3) 100%);
+    }
+    .gallery-badge { z-index: 1; }
+    .gallery-wrap .status-pill { position: absolute; top: 10px; right: 10px; z-index: 1; pointer-events: none; background: rgba(15,17,21,0.84); }
+    .status-pill::before { content: ''; width: 7px; height: 7px; border-radius: 999px; background: currentColor; }
+    /* حركة خفيفة */
+    .btn, .chip, .lucky-btn, .nav-item, .star-btn { transition: transform 0.12s ease; }
+    .btn:active, .chip:active, .lucky-btn:active, .nav-item:active, .star-btn:active { transform: scale(0.95); }
+    .modal-backdrop.open .modal { animation: sheetUp 0.24s ease-out; }
+    @keyframes sheetUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+    #placesList.first-load .card { animation: cardIn 0.4s ease-out backwards; }
+    #placesList.first-load .card:nth-child(2) { animation-delay: 0.08s; }
+    #placesList.first-load .card:nth-child(n+3) { animation-delay: 0.16s; }
+    @keyframes cardIn { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; } }
     #splash-screen { transition-duration: 0.4s; gap: 20px; }
     .splash-logo { width: 124px; height: 124px; animation-duration: 0.7s; }
     .splash-sub { font-size: 22px; font-weight: 600; color: #e2e8f0; margin-top: 16px; }
@@ -492,6 +534,17 @@
     <div id="adminStatsBar" class="admin-stats">
       <span id="adminStatsText">الزوار: ... · المسجّلون: ...</span>
       <button id="refreshStatsBtn" class="btn sm" type="button">تحديث</button>
+    </div>
+
+    <div class="welcome">
+      <div class="welcome-text">
+        <div id="welcomeHi" class="welcome-hi">هلا والله</div>
+        <div class="welcome-sub">اكتشف أماكن ديرتك</div>
+      </div>
+      <button id="luckyBtn" class="lucky-btn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/></svg>
+        وين أروح؟
+      </button>
     </div>
 
     <div class="toolbar">
@@ -545,6 +598,24 @@
         </div>
         <div id="profileMsg"></div>
       </form>
+    </div>
+  </div>
+
+  <div id="luckyModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 class="modal-title">وين أروح؟</h3>
+        <button id="closeLuckyBtn" class="btn" type="button">إغلاق</button>
+      </div>
+      <div id="luckyBox">
+        <div id="luckyFrame" class="lucky-frame"><img id="luckyPhoto" class="lucky-photo" alt="" /></div>
+        <div id="luckyName" class="lucky-name" aria-live="polite"></div>
+        <div id="luckyCat" class="lucky-cat"></div>
+        <div class="lucky-actions">
+          <button id="luckyOpenBtn" class="btn primary" type="button">شوف المكان</button>
+          <button id="luckyAgainBtn" class="btn" type="button">غيره</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -879,6 +950,9 @@
       if (!btn) return;
       const name = getSavedUsername();
       document.getElementById('profileBtnLabel').textContent = name || 'اسمي';
+      const hour = new Date().getHours();
+      const greeting = hour >= 4 && hour < 12 ? 'صباح الخير' : 'مساء الخير';
+      document.getElementById('welcomeHi').textContent = name ? `${greeting}، ${name}` : greeting;
       btn.setAttribute('aria-label', name ? `اسمي: ${name}` : 'اسمي');
     }
     function openProfileModal() {
@@ -922,6 +996,7 @@
     let activeCityId = null, activeCategoryId = 'all', onlyOpenNow = false, searchQuery = '', currentPlaceId = null, editingPlaceId = null;
     let editableImages = [];
     let focusedPlaceId = null;
+    let luckyFocus = false;
     let sharingPlaceId = null;
 
     let lbImages = [];
@@ -1317,6 +1392,19 @@
       return 99;
     }
 
+    function getCategoryIcon(c) {
+      const paths = {
+        all: '<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>',
+        0: '<path d="M4 9h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a2.5 2.5 0 0 1 0 5h-2M8 3v2M12 3v2"/>',
+        1: '<path d="M3 11l9-7 9 7M6 9.5V20h12V9.5M10 20v-6h4v6"/>',
+        2: '<path d="M2 9c3-3 5-3 7 0s5 3 7 0 4-3 6-1M2 16c3-3 5-3 7 0s5 3 7 0 4-3 6-1"/>',
+        3: '<path d="M4 20V8l2-3 2 3 4-4 4 4 2-3 2 3v12zM10 20v-5a2 2 0 0 1 4 0v5"/>',
+        99: '<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>'
+      };
+      const key = c.id === 'all' ? 'all' : getCategoryRank(c.name_ar);
+      return `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[key]}</svg>`;
+    }
+
     function renderCategories(categories) {
       const bar = document.getElementById('categoriesBar');
       const list = Array.isArray(categories) ? [...categories] : [];
@@ -1329,9 +1417,10 @@
       const items = [{ id: 'all', name_ar: 'الكل' }, ...list];
       bar.innerHTML = items.map(c => {
         const isResort = /شاليه|منتجع|شاليهات|منتجعات/i.test(String(c.name_ar || ''));
-        return `<button class="chip ${c.id === activeCategoryId ? 'active' : ''}" data-id="${c.id}" data-resort="${isResort ? '1' : '0'}" type="button">${escapeHtml(c.name_ar)}</button>`;
+        return `<button class="chip ${c.id === activeCategoryId ? 'active' : ''}" data-id="${c.id}" data-resort="${isResort ? '1' : '0'}" type="button">${getCategoryIcon(c)}${escapeHtml(c.name_ar)}</button>`;
       }).join('');
       bar.querySelectorAll('.chip').forEach(btn => btn.onclick = () => {
+        if (focusedPlaceId) { focusedPlaceId = null; clearFocusedPlaceUrl(); }
         activeCategoryId = btn.dataset.id;
         applyCategoryTheme(activeCategoryId);
         renderCategories(categories);
@@ -1342,24 +1431,79 @@
       document.getElementById('editCategorySelect').innerHTML = optionsHtml;
     }
 
-    function renderPlaces() {
-      const list = document.getElementById('placesList');
+    function getVisiblePlaces(source) {
       const q = searchQuery.trim().toLowerCase();
-      const basePlaces = focusedPlaceId
-        ? allPlaces.filter(p => String(p.id) === String(focusedPlaceId))
-        : allPlaces;
-
-      const filtered = basePlaces.filter(p =>
+      return source.filter(p =>
         (activeCategoryId === 'all' || String(p.category_id) === String(activeCategoryId)) &&
         (!onlyOpenNow || Boolean(p.is_open_now)) &&
         (!q || `${p.title||''} ${p.description||''} ${p.discoverer_name||''}`.toLowerCase().includes(q))
       );
+    }
+
+    // "وين أروح؟": اختيار عشوائي من الأماكن المطابقة للتصنيف والفلتر الحالي
+    let luckyId = null, luckyTimer = null;
+    function rollLucky() {
+      if (!appReady) return;
+      const pool = getVisiblePlaces(allPlaces);
+      if (!pool.length) { showToast('ما فيه أماكن مطابقة، غيّر التصنيف أو البحث.'); return; }
+      const options = pool.length > 1 ? pool.filter(p => String(p.id) !== String(luckyId)) : pool;
+      const pick = options[Math.floor(Math.random() * options.length)];
+      const box = document.getElementById('luckyBox'), nameEl = document.getElementById('luckyName'), catEl = document.getElementById('luckyCat');
+      const photo = document.getElementById('luckyPhoto'), frame = document.getElementById('luckyFrame'), openBtn = document.getElementById('luckyOpenBtn');
+      const url = getPlaceImages(pick)[0];
+      document.getElementById('luckyModal').classList.add('open');
+      clearTimeout(luckyTimer);
+      luckyId = pick.id;
+      openBtn.disabled = true;
+      box.classList.add('lucky-rolling');
+      frame.style.display = '';
+      if (url) photo.src = url; else photo.removeAttribute('src');
+      catEl.textContent = '';
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let step = calm || pool.length === 1 ? 12 : 0;
+      const tick = () => {
+        if (step < 12) {
+          nameEl.textContent = pool[Math.floor(Math.random() * pool.length)].title || '';
+          luckyTimer = setTimeout(tick, 60 + step * 10);
+          step++;
+          return;
+        }
+        box.classList.remove('lucky-rolling');
+        frame.style.display = url ? '' : 'none';
+        nameEl.textContent = pick.title || '';
+        catEl.textContent = pick.tag_label || getCategoryName(pick.category_id);
+        openBtn.disabled = false;
+      };
+      tick();
+    }
+    document.getElementById('luckyBtn').onclick = rollLucky;
+    document.getElementById('luckyAgainBtn').onclick = rollLucky;
+    document.getElementById('closeLuckyBtn').onclick = () => {
+      clearTimeout(luckyTimer);
+      document.getElementById('luckyModal').classList.remove('open');
+    };
+    document.getElementById('luckyOpenBtn').onclick = () => {
+      document.getElementById('closeLuckyBtn').click();
+      focusedPlaceId = luckyId;
+      luckyFocus = true;
+      renderPlaces();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    function renderPlaces() {
+      const list = document.getElementById('placesList');
+      if (!focusedPlaceId) luckyFocus = false;
+      const basePlaces = focusedPlaceId
+        ? allPlaces.filter(p => String(p.id) === String(focusedPlaceId))
+        : allPlaces;
+
+      const filtered = getVisiblePlaces(basePlaces);
 
       const focusedPlace = focusedPlaceId ? allPlaces.find(p => String(p.id) === String(focusedPlaceId)) : null;
       const focusBanner = focusedPlaceId ? `
         <div class="card focus-banner">
           <div>
-            <div style="font-size:11px;color:var(--muted);">مشاركة مباشرة</div>
+            <div style="font-size:11px;color:var(--muted);">${luckyFocus ? 'اخترنا لك' : 'مشاركة مباشرة'}</div>
             <div style="font-size:13px;color:var(--accent);font-weight:700;">${escapeHtml(focusedPlace?.title || 'مكان محدد')}</div>
           </div>
           <button id="showAllPlacesBtn" class="btn sm" type="button">عرض كل الأماكن</button>
@@ -1387,12 +1531,14 @@
         const canManage = isAdminMode || (p.owner_token && p.owner_token === ownerToken);
         const imgs = getPlaceImages(p);
         const catName = p.tag_label || getCategoryName(p.category_id);
+        const statusPill = `<span class="status-pill ${p.is_open_now ? 'open' : 'closed'}">${p.is_open_now ? 'مفتوح الآن' : 'مغلق حالياً'}</span>`;
         return `<div class="card">
           ${imgs.length ? `
             <div class="gallery-wrap">
               <div class="gallery" data-total="${imgs.length}">
                 ${imgs.map((url, idx) => `<img class="card-img" data-place-id="${p.id}" data-img-index="${idx}" src="${escapeHtml(url)}" alt="${escapeHtml(p.title)}" loading="lazy" />`).join('')}
               </div>
+              ${statusPill}
               ${imgs.length > 1 ? `<span class="gallery-badge">1 / ${imgs.length}</span>` : ''}
             </div>
             ${imgs.length > 1 ? `
@@ -1408,7 +1554,7 @@
             </div>
             <div class="badges-row">
               ${catName ? `<span class="tag">${escapeHtml(catName)}</span>` : ''}
-              <span class="status-pill ${p.is_open_now ? 'open' : 'closed'}">${p.is_open_now ? 'مفتوح الآن' : 'مغلق حالياً'}</span>
+              ${imgs.length ? '' : statusPill}
             </div>
             ${p.description ? `<p class="desc">${escapeHtml(p.description)}</p>` : ''}
             <div class="meta">
@@ -1470,7 +1616,7 @@
       list.querySelectorAll('.delete-place').forEach(btn => btn.onclick = () => deletePlace(btn.dataset.id, btn.dataset.title, btn));
     }
 
-    document.getElementById('searchInput').addEventListener('input', e => { searchQuery = e.target.value; renderPlaces(); });
+    document.getElementById('searchInput').addEventListener('input', e => { searchQuery = e.target.value; if (focusedPlaceId) { focusedPlaceId = null; clearFocusedPlaceUrl(); } renderPlaces(); });
     document.getElementById('openNowBtn').addEventListener('click', e => { onlyOpenNow = !onlyOpenNow; e.currentTarget.classList.toggle('active', onlyOpenNow); renderPlaces(); });
 
     async function loadComments(placeId) {
@@ -1582,6 +1728,7 @@
     [
       ['profileModal', 'closeProfileBtn'],
       ['shareModal', 'closeShareModalBtn'],
+      ['luckyModal', 'closeLuckyBtn'],
       ['commentsModal', 'closeModalBtn', 'bodyInput'],
       ['addPlaceModal', 'closeAddPlaceBtn', 'submitPlaceBtn', true],
       ['editPlaceModal', 'closeEditPlaceBtn', 'submitEditPlaceBtn', true],
@@ -1607,6 +1754,7 @@
 
     window.addEventListener('hashchange', () => {
       focusedPlaceId = getFocusedPlaceIdFromUrl();
+      luckyFocus = false;
       renderPlaces();
     });
 
@@ -1631,6 +1779,9 @@
         await Promise.all([loadRatings(), loadCommentsCounts()]);
         renderCategories(categories); renderPlaces();
         appReady = true;
+        const listEl = document.getElementById('placesList');
+        listEl.classList.add('first-load');
+        setTimeout(() => listEl.classList.remove('first-load'), 700);
       } catch (err) { showFatalError(`حدث خطأ في الاتصال: ${err.message}`); }
     }
 
