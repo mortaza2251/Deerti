@@ -572,6 +572,14 @@
     .dup-open { font-size: 14px; color: var(--accent); flex: none; }
     .dup-box .btn { width: 100%; min-height: 44px; font-size: 14px; }
     body.theme-shopping .tag, body.theme-shopping .rating, body.theme-shopping .btn.share { background: rgba(243, 236, 224, 0.12); border-color: rgba(243, 236, 224, 0.34); }
+    .admin-stats { font-size: 14px; }
+    #adminStatsText { flex: 1; }
+    .admin-stats .btn { min-height: 40px; font-size: 14px; }
+    .member { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--border); }
+    .member:last-child { border-bottom: none; }
+    .member-name { min-width: 0; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+    .member-name small { display: block; font-size: 13px; font-weight: 400; color: #9aa0a6; margin-top: 2px; }
+    .member-places { flex: none; font-size: 14px; color: #c3c8cf; }
     /* حركة خفيفة */
     .btn, .chip, .lucky-btn, .nav-item, .star-btn { transition: transform 0.12s ease; }
     .btn:active, .chip:active, .lucky-btn:active, .nav-item:active, .star-btn:active { transform: scale(0.95); }
@@ -642,6 +650,7 @@
 
     <div id="adminStatsBar" class="admin-stats">
       <span id="adminStatsText">الزوار: ... · المسجّلون: ...</span>
+      <button id="membersBtn" class="btn sm" type="button">الأسماء</button>
       <button id="refreshStatsBtn" class="btn sm" type="button">تحديث</button>
     </div>
 
@@ -746,6 +755,16 @@
           <button id="luckyAgainBtn" class="btn" type="button">غيره</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <div id="membersModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="membersTitle" class="modal-title">المسجّلون</h3>
+        <button id="closeMembersBtn" class="btn" type="button">إغلاق</button>
+      </div>
+      <div id="membersList"></div>
     </div>
   </div>
 
@@ -1001,6 +1020,32 @@
     }
 
     document.getElementById('refreshStatsBtn').onclick = loadAdminStats;
+    document.getElementById('closeMembersBtn').onclick = () => {
+      document.getElementById('membersModal').classList.remove('open');
+      document.getElementById('membersList').innerHTML = '';
+    };
+    document.getElementById('membersBtn').onclick = async () => {
+      const list = document.getElementById('membersList'), title = document.getElementById('membersTitle');
+      title.textContent = 'المسجّلون';
+      list.className = 'status';
+      list.textContent = 'جاري تحميل الأسماء...';
+      document.getElementById('membersModal').classList.add('open');
+      try {
+        const members = await rpc('admin_profiles', { p_admin_token: adminToken });
+        title.textContent = `المسجّلون: ${members.length}`;
+        if (!members.length) { list.textContent = 'ما فيه أسماء مسجّلة للحين.'; return; }
+        const date = (d) => d ? new Date(d).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+        list.className = '';
+        list.innerHTML = members.map(m => `
+          <div class="member">
+            <div class="member-name">${escapeHtml(m.username || 'بدون اسم')}<small>${date(m.created_at)}</small></div>
+            <div class="member-places">${m.places ? `الأماكن: ${Number(m.places)}` : 'ما أضاف مكان'}</div>
+          </div>`).join('');
+      } catch (err) {
+        list.className = 'msg-err';
+        list.textContent = `تعذر تحميل الأسماء: ${err.message}`;
+      }
+    };
 
     function refreshAdminUi() {
       updateAdminButton();
@@ -2111,6 +2156,7 @@
       ['profileModal', 'closeProfileBtn'],
       ['shareModal', 'closeShareModalBtn'],
       ['luckyModal', 'closeLuckyBtn'],
+      ['membersModal', 'closeMembersBtn'],
       ['installModal', 'closeInstallBtn'],
       ['commentsModal', 'closeModalBtn', 'bodyInput'],
       ['addPlaceModal', 'closeAddPlaceBtn', 'submitPlaceBtn', true],
