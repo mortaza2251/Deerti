@@ -961,12 +961,28 @@
       bad_images: 'فيه صورة رابطها غير سليم.',
       bad_rating: 'التقييم غير صحيح.'
     };
+    const OFFLINE_MESSAGE = 'الاتصال ضعيف أو مقطوع. تأكد من النت وحاول مرة ثانية.';
+    // يعيد المحاولة تلقائياً إذا انقطع الاتصال، ويوقف المحاولة المعلّقة
+    async function fetchWithRetry(makeRequest, { attempts = 3, timeoutMs = 60000 } = {}) {
+      for (let i = 1; ; i++) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          const [url, options] = makeRequest();
+          return await fetch(url, { ...options, signal: controller.signal });
+        } catch (err) {
+          console.warn('fetch attempt failed', i, err);
+          if (i >= attempts) throw new Error(OFFLINE_MESSAGE);
+          await new Promise(resolve => setTimeout(resolve, i * 1500));
+        } finally { clearTimeout(timer); }
+      }
+    }
     async function rpc(name, args) {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
+      const res = await fetchWithRetry(() => [`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
         method: 'POST',
         headers: { ...headers, 'Content-Type': 'application/json' },
         body: JSON.stringify(args)
-      });
+      }], { attempts: 2, timeoutMs: 20000 });
       const text = await res.text();
       let data = null;
       try { data = text ? JSON.parse(text) : null; } catch {}
@@ -1531,7 +1547,8 @@
       msg.textContent = extraFiles.length ? `جاري رفع ${extraFiles.length} صور وحفظ التعديلات...` : 'جاري حفظ التعديلات...';
 
       try {
-        const uploadedExtra = await uploadPlaceImages(extraFiles);
+        const uploadedExtra = await uploadPlaceImages(extraFiles, (n, total) => { msg.textContent = `جاري رفع الصورة ${n} من ${total}...`; });
+        msg.textContent = 'جاري حفظ التعديلات...';
         const finalImages = [...editableImages, ...uploadedExtra];
 
         const payload = {
@@ -1956,10 +1973,26 @@
 
     // تصغير الصورة قبل الرفع: أسرع في التحميل، ويقبلها واتساب في معاينة الرابط
     const IMAGE_MAX_BYTES = 300 * 1024;
+    async function decodeImage(file) {
+      try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch {}
+      // محاولة ثانية بطريقة أخف على الذاكرة
+      const url = URL.createObjectURL(file);
+      try {
+        const img = new Image();
+        img.src = url;
+        await img.decode();
+        const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.naturalWidth * scale);
+        canvas.height = Math.round(img.naturalHeight * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        return canvas;
+      } catch { return null; } finally { URL.revokeObjectURL(url); }
+    }
     async function compressImage(file) {
       if (!file.type.startsWith('image/') || file.type === 'image/gif' || file.type === 'image/svg+xml') return file;
-      let bitmap;
-      try { bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { return file; }
+      const bitmap = await decodeImage(file);
+      if (!bitmap) return file;
       try {
         let best = null;
         for (const maxSide of [1600, 1280, 1080]) {
@@ -1980,22 +2013,38 @@
           }
         }
         return best.size < file.size ? new File([best], 'photo.jpg', { type: 'image/jpeg' }) : file;
-      } catch { return file; } finally { bitmap.close(); }
+      } catch { return file; } finally { bitmap.close?.(); }
     }
 
-    async function uploadSingleImage(originalFile) {
-      const file = await compressImage(originalFile);
-      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
-      const path = `uploads/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext || 'jpg'}`;
-      const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${STORAGE_BUCKET}/${path}`, { method: 'POST', headers: { ...headers, 'Content-Type': file.type || 'image/jpeg', 'x-upsert': 'true' }, body: file });
-      if (!res.ok) throw new Error(`فشل رفع الصورة: HTTP ${res.status} - ${await res.text()}`);
-      return `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${path}`;
+    const uploadedUrls = new WeakMap(); // الصور اللي ارتفعت ما تنرفع مرة ثانية عند إعادة المحاولة
+    const RAW_LIMIT = 8 * 1024 * 1024;
+    async function uploadSingleImage(originalFile, number) {
+      if (uploadedUrls.has(originalFile)) return uploadedUrls.get(originalFile);
+      let file = await compressImage(originalFile);
+      if (file === originalFile) {
+        // ما انضغطت: نتأكد إنها مقروءة وحجمها ونوعها مناسب
+        if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type)) throw new Error(`الصورة رقم ${number} نوعها غير مدعوم. جرّب صورة JPG، أو خذ لها لقطة شاشة واخترها.`);
+        if (file.size > RAW_LIMIT) throw new Error(`الصورة رقم ${number} حجمها كبير. جرّب صورة أصغر، أو خذ لها لقطة شاشة واخترها.`);
+        try { file = new File([await file.arrayBuffer()], file.name, { type: file.type }); }
+        catch { throw new Error(`ما قدرنا نقرأ الصورة رقم ${number}. إذا كانت محفوظة في السحابة، نزّلها على جوالك ثم اخترها.`); }
+      }
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+      let path = '';
+      const res = await fetchWithRetry(() => {
+        path = `uploads/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        return [`${SUPABASE_URL}/storage/v1/object/${STORAGE_BUCKET}/${path}`, { method: 'POST', headers: { ...headers, 'Content-Type': file.type || 'image/jpeg' }, body: file }];
+      });
+      if (!res.ok) throw new Error(`الصورة رقم ${number} ما ارتفعت (${res.status}).`);
+      const url = `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${path}`;
+      uploadedUrls.set(originalFile, url);
+      return url;
     }
 
-    async function uploadPlaceImages(files = []) {
+    async function uploadPlaceImages(files = [], onProgress = () => {}) {
       const urls = [];
       for (const file of files) {
-        urls.push(await uploadSingleImage(file));
+        onProgress(urls.length + 1, files.length);
+        urls.push(await uploadSingleImage(file, urls.length + 1));
       }
       return urls;
     }
@@ -2008,6 +2057,7 @@
       document.getElementById('addPlaceModal').classList.add('open');
     });
     let confirmedDifferent = new Set();
+    let pendingPlaceId = null; // نفس الرقم عند إعادة المحاولة حتى لا يتكرر المكان
     function renderDuplicates(focusBox = false) {
       const box = document.getElementById('dupBox');
       const similar = findSimilarPlaces(document.getElementById('placeTitleInput').value).filter(p => !confirmedDifferent.has(String(p.id)));
@@ -2050,6 +2100,7 @@
     document.getElementById('addPlaceForm').addEventListener('reset', () => {
       clearTimeout(dupTimer);
       confirmedDifferent = new Set();
+      pendingPlaceId = null;
       const box = document.getElementById('dupBox');
       box.classList.remove('visible');
       box.innerHTML = '';
@@ -2073,13 +2124,16 @@
       btn.disabled = true; msg.className = 'status';
       msg.textContent = imageFiles.length ? `جاري رفع ${imageFiles.length} صور ونشر المكان...` : 'جاري نشر المكان...';
       try {
-        const images = await uploadPlaceImages(imageFiles);
+        const images = await uploadPlaceImages(imageFiles, (n, total) => { msg.textContent = `جاري رفع الصورة ${n} من ${total}...`; });
+        msg.textContent = 'جاري نشر المكان...';
         const image_url = images[0] || null;
-        const payload = { title, category_id, image_url, images, maps_url: maps_url || null, description: description || null, best_time: best_time || null, discoverer_name, owner_token: ownerToken, is_open_now, status: 'approved' };
+        if (!pendingPlaceId) pendingPlaceId = crypto.randomUUID();
+        const payload = { id: pendingPlaceId, title, category_id, image_url, images, maps_url: maps_url || null, description: description || null, best_time: best_time || null, discoverer_name, owner_token: ownerToken, is_open_now, status: 'approved' };
         if (activeCityId) payload.city_id = activeCityId;
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/places`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify(payload) });
-        if (!res.ok) throw new Error(`HTTP ${res.status} - ${await res.text()}`);
-        const created = await res.json();
+        const res = await fetchWithRetry(() => [`${SUPABASE_URL}/rest/v1/places`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify(payload) }], { timeoutMs: 20000 });
+        // 409: المحاولة السابقة نجحت لكن الرد ما وصل، فالمكان محفوظ أصلاً
+        if (!res.ok && res.status !== 409) throw new Error(`HTTP ${res.status} - ${await res.text()}`);
+        const created = res.ok ? await res.json() : await fetchTable(`places?id=eq.${payload.id}`);
         if (created?.[0]?.id) myPlaceIds.add(String(created[0].id));
         allPlaces = Array.isArray(created) && created[0] ? [created[0], ...allPlaces] : await fetchTable('places?status=eq.approved&order=created_at.desc');
         renderPlaces(); document.getElementById('addPlaceForm').reset(); msg.className = 'msg-ok'; msg.textContent = 'تم نشر المكان بنجاح وظهر في القائمة!';
