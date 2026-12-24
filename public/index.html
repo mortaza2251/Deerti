@@ -840,33 +840,59 @@
     const SUPABASE_KEY = 'sb_publishable_dDkBxjNfAJDfA4rfEDEw8A_FNYliAxC';
     const STORAGE_BUCKET = 'Places';
     const APP_SHARE_URL = 'https://deerti-og.jo0oker-10.workers.dev/';
-    const ADMIN_PIN = '2026';
     const headers = { apikey: SUPABASE_KEY };
 
+    function newKey(prefix) {
+      const bytes = crypto.getRandomValues(new Uint8Array(24));
+      return `${prefix}_${Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('')}`;
+    }
     function getOrCreateKey(storageKey, prefix) {
       try {
         let v = localStorage.getItem(storageKey);
-        if (!v) { v = `${prefix}_${Math.random().toString(36).slice(2)}_${Date.now().toString(36)}`; localStorage.setItem(storageKey, v); }
+        if (!v) { v = newKey(prefix); localStorage.setItem(storageKey, v); }
         return v;
-      } catch { return `${prefix}_temp`; }
+      } catch { return newKey(prefix); }
+    }
+
+    // كل العمليات الحساسة تمر عبر دوال في الخادم تتحقق من الصلاحية
+    const SERVER_MESSAGES = {
+      not_allowed: 'ما عندك صلاحية على هذا المكان، أو انتهى دخول الأدمن.',
+      not_found: 'المكان غير موجود أو تم حذفه.',
+      bad_title: 'اكتب اسم مكان واضح (من حرفين إلى 80 حرفاً).',
+      bad_url: 'رابط الخريطة لازم يبدأ بـ https',
+      bad_images: 'فيه صورة رابطها غير سليم.',
+      bad_rating: 'التقييم غير صحيح.'
+    };
+    async function rpc(name, args) {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify(args)
+      });
+      const text = await res.text();
+      let data = null;
+      try { data = text ? JSON.parse(text) : null; } catch {}
+      if (!res.ok) throw new Error(SERVER_MESSAGES[data?.message] || data?.message || `HTTP ${res.status}`);
+      return data;
     }
 
     const voterKey = getOrCreateKey('deerti_voter_key', 'v');
     const ownerToken = getOrCreateKey('deerti_owner_token', 'o');
-    let isAdminMode = false;
+    let adminToken = '';
     let isAdminButtonRevealed = false;
-    try { isAdminMode = sessionStorage.getItem('deerti_admin_ok') === '1'; } catch {}
+    try { adminToken = sessionStorage.getItem('deerti_admin_token') || ''; } catch {}
+    let isAdminMode = Boolean(adminToken);
     if (isAdminMode) isAdminButtonRevealed = true;
+    let myPlaceIds = new Set();
 
-    async function fetchTableCount(table) {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?select=*&limit=1`, {
-        method: 'GET',
-        headers: { ...headers, 'Prefer': 'count=exact' }
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status} - ${await res.text()}`);
-      const range = res.headers.get('content-range') || '';
-      const total = range.split('/')[1];
-      return Number(total || 0);
+    function setAdminToken(token) {
+      adminToken = token || '';
+      isAdminMode = Boolean(adminToken);
+      try {
+        if (adminToken) sessionStorage.setItem('deerti_admin_token', adminToken);
+        else sessionStorage.removeItem('deerti_admin_token');
+        sessionStorage.removeItem('deerti_admin_ok');
+      } catch {}
     }
 
     async function loadAdminStats() {
@@ -880,54 +906,59 @@
       bar.classList.add('visible');
       textEl.textContent = 'الزوار: ... · المسجّلون: ...';
       try {
-        const [visitsCount, profilesCount] = await Promise.all([
-          fetchTableCount('app_visits'),
-          fetchTableCount('app_profiles')
-        ]);
-        textEl.textContent = `الزوار: ${visitsCount} · المسجّلون: ${profilesCount}`;
+        const stats = await rpc('admin_stats', { p_admin_token: adminToken });
+        textEl.textContent = `الزوار: ${stats.visits} · المسجّلون: ${stats.profiles}`;
       } catch (err) {
-        textEl.textContent = `تعذر جلب الإحصائيات: ${err?.message || 'تحقق من الجداول'}`;
+        if (err?.message === SERVER_MESSAGES.not_allowed) {
+          setAdminToken('');
+          updateAdminButton();
+          bar.classList.remove('visible');
+          renderPlaces();
+          showToast('انتهى دخول الأدمن، ادخل من جديد.');
+          return;
+        }
+        textEl.textContent = `تعذر جلب الإحصائيات: ${err?.message || 'حاول مرة ثانية'}`;
       }
     }
 
     document.getElementById('refreshStatsBtn').onclick = loadAdminStats;
 
-    function promptAdminUnlock() {
+    function refreshAdminUi() {
+      updateAdminButton();
+      loadAdminStats();
+      if (appReady) renderPlaces();
+    }
+    async function loginAdmin(code) {
+      const token = await rpc('admin_login', { p_code: code });
+      if (token === 'locked') throw new Error('محاولات كثيرة، انتظر ربع ساعة.');
+      if (!token) throw new Error('رمز الأدمن غير صحيح.');
+      isAdminButtonRevealed = true;
+      setAdminToken(token);
+      refreshAdminUi();
+    }
+    async function promptAdminUnlock() {
       if (isAdminMode) {
-        isAdminMode = false;
-        try { sessionStorage.removeItem('deerti_admin_ok'); } catch {}
-        updateAdminButton();
-        loadAdminStats();
-        renderPlaces();
+        const old = adminToken;
+        setAdminToken('');
+        refreshAdminUi();
+        rpc('admin_logout', { p_admin_token: old }).catch(() => {});
         return;
       }
-      const pin = prompt('أدخل الرقم السري للأدمن:');
-      if (pin === null) return;
-      if (pin === ADMIN_PIN) {
-        isAdminMode = true;
-        isAdminButtonRevealed = true;
-        try { sessionStorage.setItem('deerti_admin_ok', '1'); } catch {}
-        updateAdminButton();
-        loadAdminStats();
-        renderPlaces();
-      } else {
-        alert('الرقم السري غير صحيح.');
-      }
+      const code = prompt('أدخل رمز الأدمن:');
+      if (!code) return;
+      try { await loginAdmin(code.trim()); } catch (err) { alert(err.message); }
     }
 
     function unlockAdminFromUrlIfPresent() {
       const params = new URLSearchParams(window.location.search || '');
       const hashMatch = String(window.location.hash || '').match(/admin=([^&]+)/);
       const code = params.get('admin') || (hashMatch ? decodeURIComponent(hashMatch[1]) : '');
-      if (code && code === ADMIN_PIN) {
-        isAdminMode = true;
-        isAdminButtonRevealed = true;
-        try { sessionStorage.setItem('deerti_admin_ok', '1'); } catch {}
-        params.delete('admin');
-        const cleanHash = String(window.location.hash || '').replace(/#?admin=[^&]+&?/, '');
-        const cleanQuery = params.toString();
-        history.replaceState(null, '', window.location.pathname + (cleanQuery ? `?${cleanQuery}` : '') + (cleanHash ? `#${cleanHash}` : ''));
-      }
+      if (!code) return;
+      params.delete('admin');
+      const cleanHash = String(window.location.hash || '').replace(/#?admin=[^&]+&?/, '');
+      const cleanQuery = params.toString();
+      history.replaceState(null, '', window.location.pathname + (cleanQuery ? `?${cleanQuery}` : '') + (cleanHash ? `#${cleanHash}` : ''));
+      loginAdmin(code).catch(() => {});
     }
 
     let longPressTimer = null;
@@ -949,39 +980,14 @@
     async function trackAppVisit() {
       try {
         const isPwa = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-        await fetch(`${SUPABASE_URL}/rest/v1/app_visits?on_conflict=visitor_key`, {
-          method: 'POST',
-          headers: {
-            ...headers,
-            'Content-Type': 'application/json',
-            'Prefer': 'resolution=merge-duplicates,return=minimal'
-          },
-          body: JSON.stringify({
-            visitor_key: ownerToken,
-            platform: navigator.platform || 'unknown',
-            is_pwa: isPwa,
-            last_seen_at: new Date().toISOString()
-          })
-        });
+        await rpc('track_visit', { p_visitor_key: ownerToken, p_platform: navigator.platform || 'unknown', p_is_pwa: isPwa });
       } catch {}
     }
 
     async function syncProfileToSupabase(name) {
       if (!name) return;
       try {
-        await fetch(`${SUPABASE_URL}/rest/v1/app_profiles?on_conflict=owner_token`, {
-          method: 'POST',
-          headers: {
-            ...headers,
-            'Content-Type': 'application/json',
-            'Prefer': 'resolution=merge-duplicates,return=minimal'
-          },
-          body: JSON.stringify({
-            owner_token: ownerToken,
-            username: name,
-            updated_at: new Date().toISOString()
-          })
-        });
+        await rpc('save_profile', { p_owner_token: ownerToken, p_username: name });
       } catch {}
     }
 
@@ -1300,16 +1306,13 @@
 
     async function loadRatings() {
       try {
-        const rows = await fetchTable('place_ratings?select=place_id,voter_key,rating');
-        const map = {};
-        for (const r of rows) {
-          if (!map[r.place_id]) map[r.place_id] = { sum: 0, count: 0, myRating: 0 };
-          map[r.place_id].sum += Number(r.rating);
-          map[r.place_id].count += 1;
-          if (r.voter_key === voterKey) map[r.place_id].myRating = Number(r.rating);
-        }
-        ratingsByPlace = Object.fromEntries(Object.entries(map).map(([id, d]) => [id, { avg: (d.sum/d.count).toFixed(1), count: d.count, myRating: d.myRating }]));
+        const rows = await rpc('ratings_summary', { p_voter_key: voterKey });
+        ratingsByPlace = Object.fromEntries(rows.map(r => [r.place_id, { avg: Number(r.avg).toFixed(1), count: r.count, myRating: r.my_rating }]));
       } catch { ratingsByPlace = {}; }
+    }
+
+    async function loadMyPlaces() {
+      try { myPlaceIds = new Set((await rpc('my_places', { p_owner_token: ownerToken })).map(String)); } catch { myPlaceIds = new Set(); }
     }
 
     async function loadCommentsCounts() {
@@ -1325,18 +1328,11 @@
 
     async function ratePlace(placeId, stars) {
       try {
-        const existing = await fetchTable(`place_ratings?place_id=eq.${encodeURIComponent(placeId)}&voter_key=eq.${encodeURIComponent(voterKey)}&select=id`);
-        const res = existing?.length
-          ? await fetch(`${SUPABASE_URL}/rest/v1/place_ratings?id=eq.${encodeURIComponent(existing[0].id)}`, { method: 'PATCH', headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ rating: stars }) })
-          : await fetch(`${SUPABASE_URL}/rest/v1/place_ratings`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ place_id: placeId, voter_key: voterKey, rating: stars }) });
-        if (!res.ok) throw new Error(`HTTP ${res.status} - ${await res.text()}`);
+        await rpc('rate_place', { p_place_id: placeId, p_voter_key: voterKey, p_rating: stars });
         await loadRatings();
         const stats = ratingsByPlace[placeId];
-        if (stats) {
-          await fetch(`${SUPABASE_URL}/rest/v1/places?id=eq.${encodeURIComponent(placeId)}`, { method: 'PATCH', headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify({ rating: Number(stats.avg) }) });
-          const target = allPlaces.find(p => String(p.id) === String(placeId));
-          if (target) target.rating = Number(stats.avg);
-        }
+        const target = allPlaces.find(p => String(p.id) === String(placeId));
+        if (stats && target) target.rating = Number(stats.avg);
         renderPlaces();
       } catch (err) { alert(`تعذر حفظ التقييم: ${err.message}`); }
     }
@@ -1345,17 +1341,7 @@
       if (!confirm(`متأكد تبي تحذف مشاركة «${title}»؟`)) return;
       btn.disabled = true; btn.textContent = 'جاري الحذف...';
       try {
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/delete_own_place`, {
-          method: 'POST',
-          headers: { ...headers, 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            p_place_id: placeId,
-            p_owner_token: ownerToken,
-            p_admin_pin: isAdminMode ? ADMIN_PIN : null
-          })
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status} - ${await res.text()}`);
-        const deleted = await res.json();
+        const deleted = await rpc('delete_place', { p_place_id: placeId, p_owner_token: ownerToken, p_admin_token: adminToken });
         if (!deleted) {
           throw new Error('ما تقدر تحذف إلا المشاركات اللي أضفتها من هذا الجهاز.');
         }
@@ -1377,15 +1363,9 @@
       if (!confirm(`تبي تربط «${title}» بجوالك وتصير صاحبه؟`)) return;
       btn.disabled = true;
       try {
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/places?id=eq.${encodeURIComponent(placeId)}`, {
-          method: 'PATCH',
-          headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=representation' },
-          body: JSON.stringify({ owner_token: ownerToken }),
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status} - ${await res.text()}`);
-        const rows = await res.json();
-        if (rows?.[0]?.owner_token !== ownerToken) throw new Error('ما تغيّر صاحب المكان في قاعدة البيانات.');
-        allPlaces = allPlaces.map(p => String(p.id) === String(placeId) ? { ...p, owner_token: ownerToken } : p);
+        const ok = await rpc('claim_place', { p_place_id: placeId, p_owner_token: ownerToken, p_admin_token: adminToken });
+        if (!ok) throw new Error('ما تغيّر صاحب المكان في قاعدة البيانات.');
+        myPlaceIds.add(String(placeId));
         renderPlaces();
       } catch (err) {
         alert(`تعذر ربط المكان: ${err.message}`);
@@ -1440,14 +1420,8 @@
           image_url: finalImages[0] || null,
         };
 
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/places?id=eq.${encodeURIComponent(editingPlaceId)}`, {
-          method: 'PATCH',
-          headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=representation' },
-          body: JSON.stringify(payload),
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status} - ${await res.text()}`);
-        const updated = await res.json();
-        allPlaces = allPlaces.map(p => String(p.id) === String(editingPlaceId) ? { ...p, ...(updated?.[0] || payload) } : p);
+        const updated = await rpc('update_place', { p_place_id: editingPlaceId, p_owner_token: ownerToken, p_admin_token: adminToken, p_data: payload });
+        allPlaces = allPlaces.map(p => String(p.id) === String(editingPlaceId) ? { ...p, ...(updated || payload) } : p);
         renderPlaces();
         msg.className = 'msg-ok'; msg.textContent = 'تم حفظ التعديلات بنجاح.';
         setTimeout(() => {
@@ -1614,7 +1588,7 @@
       list.innerHTML = focusBanner + filtered.map(p => {
         const st = ratingsByPlace[p.id], myStar = st?.myRating || 0;
         const cCount = commentsCountByPlace[p.id] || 0;
-        const canManage = isAdminMode || (p.owner_token && p.owner_token === ownerToken);
+        const canManage = isAdminMode || myPlaceIds.has(String(p.id));
         const imgs = getPlaceImages(p);
         const catName = p.tag_label || getCategoryName(p.category_id);
         const statusPill = `<span class="status-pill ${p.is_open_now ? 'open' : 'closed'}">${p.is_open_now ? 'مفتوح الآن' : 'مغلق حالياً'}</span>`;
@@ -1652,12 +1626,12 @@
               <span class="rating-hint">${myStar ? `تقييمك: ${myStar}/5` : 'قيّم المكان'}</span>
             </div>
             <div class="card-actions">
-              ${p.maps_url ? `<a class="btn map" href="${escapeHtml(p.maps_url)}" target="_blank" rel="noopener noreferrer">الخريطة</a>` : ''}
+              ${/^https?:\/\//i.test(p.maps_url || '') ? `<a class="btn map" href="${escapeHtml(p.maps_url)}" target="_blank" rel="noopener noreferrer">الخريطة</a>` : ''}
               <button class="btn share share-place" data-id="${p.id}" type="button">مشاركة</button>
               <button class="btn open-comments" data-id="${p.id}" data-title="${escapeHtml(p.title)}" type="button">التعليقات${cCount ? ` (${cCount})` : ''}</button>
               ${canManage ? `<button class="btn edit-place" data-id="${p.id}" type="button">تعديل</button>` : ''}
               ${canManage ? `<button class="btn danger delete-place" data-id="${p.id}" data-title="${escapeHtml(p.title)}" type="button">حذف</button>` : ''}
-              ${isAdminMode && p.owner_token !== ownerToken ? `<button class="btn claim-place" data-id="${p.id}" data-title="${escapeHtml(p.title)}" type="button">اربطه بي</button>` : ''}
+              ${isAdminMode && !myPlaceIds.has(String(p.id)) ? `<button class="btn claim-place" data-id="${p.id}" data-title="${escapeHtml(p.title)}" type="button">اربطه بي</button>` : ''}
             </div>
           </div>
         </div>`;
@@ -1825,6 +1799,7 @@
         const res = await fetch(`${SUPABASE_URL}/rest/v1/places`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify(payload) });
         if (!res.ok) throw new Error(`HTTP ${res.status} - ${await res.text()}`);
         const created = await res.json();
+        if (created?.[0]?.id) myPlaceIds.add(String(created[0].id));
         allPlaces = Array.isArray(created) && created[0] ? [created[0], ...allPlaces] : await fetchTable('places?status=eq.approved&order=created_at.desc');
         renderPlaces(); document.getElementById('addPlaceForm').reset(); msg.className = 'msg-ok'; msg.textContent = 'تم نشر المكان بنجاح وظهر في القائمة!';
       } catch (err) { msg.className = 'msg-err'; msg.textContent = `فشل النشر: ${err.message}`; } finally { btn.disabled = false; }
@@ -1950,7 +1925,7 @@
         activeCityId = cities[0]?.id || null;
         document.getElementById('cityBadge').textContent = cities[0]?.name_ar || 'لا توجد مدينة';
         allCategories = categories; allPlaces = places;
-        await Promise.all([loadRatings(), loadCommentsCounts()]);
+        await Promise.all([loadRatings(), loadCommentsCounts(), loadMyPlaces()]);
         renderCategories(categories); renderPlaces();
         appReady = true;
         const listEl = document.getElementById('placesList');
