@@ -460,9 +460,10 @@
     }
     .toast.show { opacity: 1; visibility: visible; }
     button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    #splash-screen { transition-duration: 0.3s; }
-    .splash-logo { animation-duration: 0.4s; }
-    .splash-title, .splash-sub { animation-duration: 0.3s; animation-delay: 0.1s; }
+    #splash-screen { transition-duration: 0.4s; gap: 20px; }
+    .splash-logo { width: 124px; height: 124px; animation-duration: 0.7s; }
+    .splash-title { margin-top: 8px; }
+    .splash-sub { font-size: 17px; color: #cbd5e1; }
   </style>
 </head>
 <body>
@@ -471,6 +472,13 @@
     <div class="splash-title">ديرتي</div>
     <div class="splash-sub">دليلك في الأحساء</div>
   </div>
+  <script>
+    // شاشة البداية تظهر مرة عند فتح التطبيق، وليس مع كل تحديث للصفحة
+    try {
+      if (sessionStorage.getItem('deerti_splash_seen') === '1') document.getElementById('splash-screen').remove();
+      else sessionStorage.setItem('deerti_splash_seen', '1');
+    } catch {}
+  </script>
 
   <div class="hero-bg"></div>
   <div class="container">
@@ -1629,12 +1637,16 @@
 
     init();
 
-    setTimeout(() => {
-      const splash = document.getElementById('splash-screen');
-      if (!splash) return;
-      splash.classList.add('hide');
-      setTimeout(() => splash.remove(), 350);
-    }, 700);
+    const SPLASH_MS = 2000; // مدة شاشة البداية بالملي ثانية
+    const splashEl = document.getElementById('splash-screen');
+    if (splashEl) {
+      const hideSplash = () => {
+        splashEl.classList.add('hide');
+        setTimeout(() => splashEl.remove(), 450);
+      };
+      setTimeout(hideSplash, SPLASH_MS);
+      splashEl.addEventListener('click', hideSplash);
+    }
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
