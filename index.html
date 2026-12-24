@@ -2,16 +2,16 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>ديرتي</title>
   <link rel="manifest" href="/manifest.json" />
   <meta name="theme-color" content="#f5b041" />
-  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <link rel="apple-touch-icon" href="https://otkawiswthtypehwyvsu.supabase.co/storage/v1/object/public/Places/Logo.jpg?v=2" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="ديرتي" />
   <meta property="og:title" content="ديرتي" />
   <meta property="og:description" content="دليل الأماكن والمعالم والمطاعم والكافيهات في ديرتي." />
-  <meta property="og:image" content="https://deerti.jo0oker-10.workers.dev/icon-512-v2.png" />
+  <meta property="og:image" content="https://otkawiswthtypehwyvsu.supabase.co/storage/v1/object/public/Places/Logo.jpg?v=2" />
   <meta name="twitter:card" content="summary_large_image" />
   <style>
     :root {
@@ -68,17 +68,16 @@
       --accent: #4ade80;
     }
     body.theme-nature {
-  --bg: #0b1420;
-  --bg-glow-1: rgba(59, 130, 246, 0.22);
-  --bg-glow-2: rgba(14, 165, 233, 0.14);
-  --accent: #60a5fa;
-}
-body.theme-nature .chip.active {
-  background: #3b82f6;
-  border-color: #3b82f6;
-  color: #ffffff;
-}
-
+      --bg: #0b1420;
+      --bg-glow-1: rgba(59, 130, 246, 0.22);
+      --bg-glow-2: rgba(14, 165, 233, 0.14);
+      --accent: #60a5fa;
+    }
+    body.theme-nature .chip.active {
+      background: #3b82f6;
+      border-color: #3b82f6;
+      color: #ffffff;
+    }
     body.theme-heritage {
       --bg: #17130f;
       --bg-glow-1: rgba(217, 167, 96, 0.20);
@@ -129,7 +128,6 @@ body.theme-nature .chip.active {
       color: var(--muted); padding: 8px 14px; border-radius: 999px; font-size: 13px; cursor: pointer;
     }
     .chip.active { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 700; }
-   
     .chip[data-resort="1"].active {
       background: #22c55e;
       border-color: #22c55e;
@@ -285,7 +283,6 @@ body.theme-nature .chip.active {
     }
     .msg-ok { color: #4ade80; font-size: 12px; margin-top: 8px; }
     .msg-err { color: #ff6b6b; font-size: 12px; margin-top: 8px; }
-
     .edit-thumbs {
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px;
     }
@@ -301,7 +298,6 @@ body.theme-nature .chip.active {
       font-size: 14px; font-weight: 700; cursor: pointer;
       display: flex; align-items: center; justify-content: center;
     }
-
     .lightbox {
       position: fixed; inset: 0; background: rgba(5, 6, 9, 0.96);
       display: none; flex-direction: column; justify-content: space-between;
@@ -343,85 +339,145 @@ body.theme-nature .chip.active {
     }
     .lightbox-dot.active { width: 20px; background: var(--accent); }
     #splash-screen {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  background: radial-gradient(circle at center, #13221c 0%, #0b1114 70%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  transition: opacity 0.6s ease, transform 0.6s ease, visibility 0.6s ease;
-}
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: radial-gradient(circle at center, #13221c 0%, #0b1114 70%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      transition: opacity 0.6s ease, transform 0.6s ease, visibility 0.6s ease;
+    }
+    #splash-screen.hide {
+      opacity: 0;
+      transform: scale(1.06);
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .splash-logo {
+      width: 108px;
+      height: 108px;
+      border-radius: 28px;
+      object-fit: cover;
+      overflow: hidden;
+      transform: scale(1.26);
+      border: none;
+      outline: none;
+      background: #0b1114;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+      animation: splashPop 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .splash-title {
+      font-size: 28px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: 0.5px;
+      opacity: 0;
+      animation: splashFadeUp 0.6s ease 0.25s forwards;
+    }
+    .splash-sub {
+      font-size: 13px;
+      color: #94a3b8;
+      opacity: 0;
+      animation: splashFadeUp 0.6s ease 0.4s forwards;
+    }
+    @keyframes splashPop {
+      0% { opacity: 0; transform: scale(1.02); }
+      100% { opacity: 1; transform: scale(1.26); }
+    }
+    @keyframes splashFadeUp {
+      0% { opacity: 0; transform: translateY(10px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
 
-#splash-screen.hide {
-  opacity: 0;
-  transform: scale(1.06);
-  visibility: hidden;
-  pointer-events: none;
-}
-
-.splash-logo {
-  width: 108px;
-  height: 108px;
-  border-radius: 28px;
-  object-fit: cover;
-  overflow: hidden;
-  transform: scale(1.26);
-  border: none;
-  outline: none;
-  background: #0b1114;
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
-  animation: splashPop 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-
-
-.splash-title {
-  font-size: 28px;
-  font-weight: 800;
-  color: #ffffff;
-  letter-spacing: 0.5px;
-  opacity: 0;
-  animation: splashFadeUp 0.6s ease 0.25s forwards;
-}
-
-.splash-sub {
-  font-size: 13px;
-  color: #94a3b8;
-  opacity: 0;
-  animation: splashFadeUp 0.6s ease 0.4s forwards;
-}
-
-@keyframes splashPop {
-  0% { opacity: 0; transform: scale(1.02); }
-  100% { opacity: 1; transform: scale(1.26); }
-}
-
-
-@keyframes splashFadeUp {
-  0% { opacity: 0; transform: translateY(10px); }
-  100% { opacity: 1; transform: translateY(0); }
-}
-
+    /* ===== تحسينات المظهر ===== */
+    body { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+    header { margin-bottom: 16px; }
+    h1 { font-size: 28px; line-height: 1.3; text-shadow: 0 2px 10px rgba(0,0,0,0.55); }
+    .toolbar { margin-bottom: 10px; }
+    .search-input { min-width: 0; font-size: 16px; min-height: 46px; padding: 10px 14px; }
+    .filter-btn { font-size: 14px; color: #c3c8cf; }
+    .chips { margin-bottom: 8px; }
+    .chip { font-size: 14px; min-height: 40px; color: #c3c8cf; }
+    .field { font-size: 16px; }
+    label.field-label, .check-row { font-size: 14px; }
+    .check-row input { width: 20px; height: 20px; }
+    .card-img { height: 168px; }
+    .card-body { padding: 12px 14px 14px; }
+    .badges-row { margin-top: 6px; }
+    .tag, .status-pill { font-size: 13px; padding: 3px 10px; }
+    .desc {
+      margin: 8px 0; line-height: 1.6; cursor: pointer;
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+    }
+    .desc.expanded { display: block; }
+    .meta { font-size: 13px; margin-top: 8px; }
+    .stars-row { margin-top: 8px; padding-top: 6px; }
+    .stars { gap: 0; margin-inline-start: -6px; }
+    .star-btn { font-size: 24px; min-width: 38px; min-height: 40px; padding: 0; }
+    .rating-hint { font-size: 13px; }
+    .card-actions { margin-top: 6px; padding-top: 0; border-top: none; }
+    .card-actions .btn { flex: 1 1 28%; min-height: 42px; padding: 8px 6px; font-size: 14px; white-space: nowrap; }
+    .gallery-badge, .lightbox-counter { direction: ltr; }
+    .gallery-badge { font-size: 13px; }
+    .gallery-dots { gap: 0; padding: 2px 0 0; }
+    .gallery-dot, .gallery-dot.active {
+      box-sizing: content-box; width: 8px; height: 8px; padding: 9px 7px; background-clip: content-box; border-radius: 0;
+      clip-path: inset(9px 7px round 999px);
+      background-color: rgba(255,255,255,0.35);
+    }
+    .gallery-dot.active { width: 20px; background-color: var(--accent); }
+    .comment-author { font-size: 14px; }
+    .comment-body { font-size: 15px; }
+    .msg-ok, .msg-err { font-size: 14px; }
+    #profileModal { z-index: 60; }
+    .modal { background: #181b22; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+      background: rgba(18, 21, 27, 0.96); border-top: 1px solid var(--border);
+      padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    }
+    .bottom-nav-inner { max-width: 480px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); }
+    .nav-item {
+      background: none; border: none; color: #c3c8cf; cursor: pointer; min-width: 0; min-height: 54px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 13px;
+    }
+    .nav-item svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .nav-item.home { color: var(--accent); }
+    .nav-item.add .nav-icon {
+      background: var(--accent); color: #111; border-radius: 999px; width: 44px; height: 30px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .nav-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .toast {
+      position: fixed; left: 16px; right: 16px; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 120;
+      max-width: 448px; margin: 0 auto; padding: 12px 14px; border-radius: 12px; text-align: center; font-size: 14px;
+      background: #2a1618; color: #ffb4b4; border: 1px solid rgba(239,68,68,0.4);
+      opacity: 0; visibility: hidden; transition: opacity 0.2s ease, visibility 0.2s ease; pointer-events: none;
+    }
+    .toast.show { opacity: 1; visibility: visible; }
+    button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    #splash-screen { transition-duration: 0.3s; }
+    .splash-logo { animation-duration: 0.4s; }
+    .splash-title, .splash-sub { animation-duration: 0.3s; animation-delay: 0.1s; }
   </style>
 </head>
 <body>
-<div id="splash-screen">
-  <img src="​icon-192-v2.png" alt="ديرتي" class="splash-logo">
-  <div class="splash-title">ديرتي</div>
-  <div class="splash-sub">دليلك في الأحساء</div>
-</div>
+  <div id="splash-screen">
+    <img src="https://otkawiswthtypehwyvsu.supabase.co/storage/v1/object/public/Places/Logo.jpg?v=2" alt="ديرتي" class="splash-logo">
+    <div class="splash-title">ديرتي</div>
+    <div class="splash-sub">دليلك في الأحساء</div>
+  </div>
 
   <div class="hero-bg"></div>
   <div class="container">
     <header>
       <h1 id="brandTitle" title="اضغط مطولاً لفتح وضع الأدمن">ديرتي</h1>
       <div class="header-actions">
-        <button id="profileBtn" class="btn sm" type="button">اسمي</button>
         <button id="adminToggleBtn" class="btn sm" type="button">أدمن</button>
-        <button id="openAddPlaceBtn" class="btn primary sm" type="button">+ أضف مكاناً</button>
         <div id="cityBadge" class="city-badge">جاري التحميل...</div>
       </div>
     </header>
@@ -448,6 +504,24 @@ body.theme-nature .chip.active {
       </div>
     </div>
   </div>
+
+  <nav class="bottom-nav" aria-label="التنقل الرئيسي">
+    <div class="bottom-nav-inner">
+      <button id="homeBtn" class="nav-item home" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
+        <span class="nav-label">الرئيسية</span>
+      </button>
+      <button id="openAddPlaceBtn" class="nav-item add" type="button">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>
+        <span class="nav-label">أضف مكاناً</span>
+      </button>
+      <button id="profileBtn" class="nav-item" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        <span id="profileBtnLabel" class="nav-label">اسمي</span>
+      </button>
+    </div>
+  </nav>
+  <div id="toast" class="toast" role="status"></div>
 
   <div id="profileModal" class="modal-backdrop">
     <div class="modal">
@@ -601,8 +675,23 @@ body.theme-nature .chip.active {
       const badge = document.getElementById('cityBadge');
       if (badge && badge.textContent === 'جاري التحميل...') badge.textContent = 'خطأ';
     }
-    window.addEventListener('error', (e) => showFatalError(`خطأ في السكربت: ${e.message || 'غير معروف'}`));
-    window.addEventListener('unhandledrejection', (e) => showFatalError(`خطأ في الشبكة: ${e.reason?.message || e.reason || 'غير معروف'}`));
+    // بعد تحميل الأماكن، الخطأ العابر يظهر كتنبيه قصير ولا يمسح القائمة
+    let appReady = false;
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 3500);
+    }
+    function handleGlobalError(msg, detail) {
+      console.error(msg, detail);
+      if (appReady) showToast('صار خطأ بسيط، حاول مرة ثانية.');
+      else showFatalError(msg);
+    }
+    window.addEventListener('error', (e) => handleGlobalError(`خطأ في السكربت: ${e.message || 'غير معروف'}`, e.error));
+    window.addEventListener('unhandledrejection', (e) => handleGlobalError(`خطأ في الشبكة: ${e.reason?.message || e.reason || 'غير معروف'}`, e.reason));
 
     const SUPABASE_URL = 'https://otkawiswthtypehwyvsu.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_dDkBxjNfAJDfA4rfEDEw8A_FNYliAxC';
@@ -762,17 +851,28 @@ body.theme-nature .chip.active {
         else localStorage.removeItem('deerti_username');
       } catch {}
     }
+    let profilePromptSeen = false;
+    let afterProfile = null;
+    // يسأل عن الاسم مرة واحدة فقط، ثم يكمل الإجراء
+    function askNameFirst(next) {
+      if (getSavedUsername() || hasSeenProfilePrompt()) return next();
+      afterProfile = next;
+      openProfileModal();
+    }
     function markProfilePromptSeen() {
+      profilePromptSeen = true;
       try { localStorage.setItem('deerti_profile_prompt_seen', '1'); } catch {}
     }
     function hasSeenProfilePrompt() {
+      if (profilePromptSeen) return true;
       try { return localStorage.getItem('deerti_profile_prompt_seen') === '1'; } catch { return true; }
     }
     function updateProfileButton() {
       const btn = document.getElementById('profileBtn');
       if (!btn) return;
       const name = getSavedUsername();
-      btn.textContent = name ? `اسمي: ${name}` : 'اسمي';
+      document.getElementById('profileBtnLabel').textContent = name || 'اسمي';
+      btn.setAttribute('aria-label', name ? `اسمي: ${name}` : 'اسمي');
     }
     function openProfileModal() {
       document.getElementById('profileNameInput').value = getSavedUsername();
@@ -782,6 +882,9 @@ body.theme-nature .chip.active {
     function closeProfileModal() {
       markProfilePromptSeen();
       document.getElementById('profileModal').classList.remove('open');
+      const next = afterProfile;
+      afterProfile = null;
+      if (next) next();
     }
 
     document.getElementById('profileBtn').onclick = openProfileModal;
@@ -1014,8 +1117,8 @@ body.theme-nature .chip.active {
     lbStage.addEventListener('touchend', (e) => {
       const diff = e.changedTouches[0].clientX - touchStartX;
       if (Math.abs(diff) < 40) return;
-      if (diff > 0 && lbIndex > 0) { lbIndex--; renderLightbox(); }
-      else if (diff < 0 && lbIndex < lbImages.length - 1) { lbIndex++; renderLightbox(); }
+      if (diff < 0 && lbIndex > 0) { lbIndex--; renderLightbox(); }
+      else if (diff > 0 && lbIndex < lbImages.length - 1) { lbIndex++; renderLightbox(); }
     }, { passive: true });
 
     document.addEventListener('keydown', (e) => {
@@ -1306,7 +1409,7 @@ body.theme-nature .chip.active {
               <span>المكتشف: ${escapeHtml(p.discoverer_name || 'مكتشف ديرتي')}</span>
             </div>
             <div class="stars-row">
-              <div class="stars" data-place-id="${p.id}">${[1,2,3,4,5].map(n => `<button type="button" class="star-btn ${n <= myStar ? 'active' : ''}" data-star="${n}">★</button>`).join('')}</div>
+              <div class="stars" data-place-id="${p.id}">${[1,2,3,4,5].map(n => `<button type="button" class="star-btn ${n <= myStar ? 'active' : ''}" data-star="${n}" aria-label="${n} من 5">★</button>`).join('')}</div>
               <span class="rating-hint">${myStar ? `تقييمك: ${myStar}/5` : 'قيّم المكان'}</span>
             </div>
             <div class="card-actions">
@@ -1342,16 +1445,17 @@ body.theme-nature .chip.active {
         dots.forEach(dot => {
           dot.onclick = () => {
             const i = Number(dot.dataset.idx);
-            gal.scrollTo({ left: i * gal.clientWidth, behavior: 'smooth' });
+            gal.scrollTo({ left: -i * gal.clientWidth, behavior: 'smooth' });
           };
         });
         gal.addEventListener('scroll', () => {
-          const idx = Math.min(total - 1, Math.max(0, Math.round(gal.scrollLeft / Math.max(1, gal.clientWidth))));
+          const idx = Math.min(total - 1, Math.max(0, Math.round(Math.abs(gal.scrollLeft) / Math.max(1, gal.clientWidth))));
           if (badge) badge.textContent = `${idx + 1} / ${total}`;
           dots.forEach((d, i) => d.classList.toggle('active', i === idx));
         }, { passive: true });
       });
 
+      list.querySelectorAll('.desc').forEach(d => d.onclick = () => d.classList.toggle('expanded'));
       list.querySelectorAll('.stars').forEach(box => box.querySelectorAll('.star-btn').forEach(btn => btn.onclick = () => ratePlace(box.dataset.placeId, Number(btn.dataset.star))));
       list.querySelectorAll('.share-place').forEach(btn => btn.onclick = () => handleSharePlace(btn.dataset.id));
       list.querySelectorAll('.open-comments').forEach(btn => btn.onclick = () => openCommentsModal(btn.dataset.id, btn.dataset.title));
@@ -1389,6 +1493,10 @@ body.theme-nature .chip.active {
       const body = document.getElementById('bodyInput').value.trim();
       const msg = document.getElementById('commentMsg'), btn = document.getElementById('submitCommentBtn');
       if (body.length < 2) { msg.className = 'msg-err'; msg.textContent = 'اكتب تعليقاً أطول شوي.'; return; }
+      if (!document.getElementById('authorInput').value.trim() && !getSavedUsername() && !hasSeenProfilePrompt()) {
+        askNameFirst(() => document.getElementById('commentForm').requestSubmit());
+        return;
+      }
       btn.disabled = true; msg.textContent = '';
       try {
         const res = await fetch(`${SUPABASE_URL}/rest/v1/place_comments`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify({ place_id: currentPlaceId, author_name: author, body, status: 'approved' }) });
@@ -1419,13 +1527,13 @@ body.theme-nature .chip.active {
       return urls;
     }
 
-    document.getElementById('openAddPlaceBtn').onclick = () => {
+    document.getElementById('openAddPlaceBtn').onclick = () => askNameFirst(() => {
       document.getElementById('addPlaceMsg').textContent = '';
       document.getElementById('addPlaceForm').reset();
       const saved = getSavedUsername();
       if (saved) document.getElementById('placeDiscovererInput').value = saved;
       document.getElementById('addPlaceModal').classList.add('open');
-    };
+    });
     document.getElementById('closeAddPlaceBtn').onclick = () => document.getElementById('addPlaceModal').classList.remove('open');
 
     document.getElementById('addPlaceForm').onsubmit = async e => {
@@ -1450,6 +1558,45 @@ body.theme-nature .chip.active {
         renderPlaces(); document.getElementById('addPlaceForm').reset(); msg.className = 'msg-ok'; msg.textContent = 'تم نشر المكان بنجاح وظهر في القائمة!';
       } catch (err) { msg.className = 'msg-err'; msg.textContent = `فشل النشر: ${err.message}`; } finally { btn.disabled = false; }
     };
+
+    document.getElementById('homeBtn').onclick = () => {
+      if (focusedPlaceId) { focusedPlaceId = null; clearFocusedPlaceUrl(); }
+      activeCategoryId = 'all';
+      onlyOpenNow = false;
+      searchQuery = '';
+      document.getElementById('searchInput').value = '';
+      document.getElementById('openNowBtn').classList.remove('active');
+      applyCategoryTheme('all');
+      if (appReady) { renderCategories(allCategories); renderPlaces(); }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    // إغلاق النوافذ بالضغط خارجها، مع تأكيد إذا فيه كتابة ما انحفظت
+    [
+      ['profileModal', 'closeProfileBtn'],
+      ['shareModal', 'closeShareModalBtn'],
+      ['commentsModal', 'closeModalBtn', 'bodyInput'],
+      ['addPlaceModal', 'closeAddPlaceBtn', 'submitPlaceBtn', true],
+      ['editPlaceModal', 'closeEditPlaceBtn', 'submitEditPlaceBtn', true],
+    ].forEach(([modalId, closeId, refId, isForm]) => {
+      const modal = document.getElementById(modalId);
+      let dirty = false, pressedOutside = false;
+      if (isForm) {
+        modal.addEventListener('input', () => { dirty = true; });
+        modal.addEventListener('click', (e) => { if (e.target.closest('.edit-thumb-del')) dirty = true; }, true);
+        new MutationObserver(() => { if (!modal.classList.contains('open')) dirty = false; })
+          .observe(modal, { attributes: true, attributeFilter: ['class'] });
+        modal.querySelector('form').addEventListener('reset', () => { dirty = false; });
+      }
+      modal.addEventListener('pointerdown', (e) => { pressedOutside = e.target === modal; });
+      modal.addEventListener('click', (e) => {
+        if (e.target !== modal || !pressedOutside) return;
+        if (isForm && document.getElementById(refId).disabled) return;
+        const unsaved = isForm ? dirty : Boolean(refId && document.getElementById(refId).value.trim());
+        if (unsaved && !confirm('تبي تغلق بدون ما تحفظ اللي كتبته؟')) return;
+        document.getElementById(closeId).click();
+      });
+    });
 
     window.addEventListener('hashchange', () => {
       focusedPlaceId = getFocusedPlaceIdFromUrl();
@@ -1476,22 +1623,24 @@ body.theme-nature .chip.active {
         allCategories = categories; allPlaces = places;
         await Promise.all([loadRatings(), loadCommentsCounts()]);
         renderCategories(categories); renderPlaces();
-        if (!getSavedUsername() && !hasSeenProfilePrompt()) {
-          openProfileModal();
-        }
+        appReady = true;
       } catch (err) { showFatalError(`حدث خطأ في الاتصال: ${err.message}`); }
     }
 
     init();
-    window.addEventListener('load', () => {
-  const splash = document.getElementById('splash-screen');
-  if (!splash) return;
-  setTimeout(() => {
-    splash.classList.add('hide');
-    setTimeout(() => splash.remove(), 650);
-  }, 1400);
-});
 
+    setTimeout(() => {
+      const splash = document.getElementById('splash-screen');
+      if (!splash) return;
+      splash.classList.add('hide');
+      setTimeout(() => splash.remove(), 350);
+    }, 700);
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
