@@ -79,6 +79,13 @@
       border-color: #3b82f6;
       color: #ffffff;
     }
+    /* تسوق: لون لؤلؤي قريب من الأبيض */
+    body.theme-shopping {
+      --bg: #141416;
+      --bg-glow-1: rgba(243, 236, 224, 0.17);
+      --bg-glow-2: rgba(214, 205, 190, 0.09);
+      --accent: #f3ece0;
+    }
     body.theme-heritage {
       --bg: #17130f;
       --bg-glow-1: rgba(217, 167, 96, 0.20);
@@ -564,6 +571,7 @@
     .dup-name small { display: block; font-size: 13px; font-weight: 400; color: #c3c8cf; margin-top: 2px; }
     .dup-open { font-size: 14px; color: var(--accent); flex: none; }
     .dup-box .btn { width: 100%; min-height: 44px; font-size: 14px; }
+    body.theme-shopping .tag, body.theme-shopping .rating, body.theme-shopping .btn.share { background: rgba(243, 236, 224, 0.12); border-color: rgba(243, 236, 224, 0.34); }
     /* حركة خفيفة */
     .btn, .chip, .lucky-btn, .nav-item, .star-btn { transition: transform 0.12s ease; }
     .btn:active, .chip:active, .lucky-btn:active, .nav-item:active, .star-btn:active { transform: scale(0.95); }
@@ -1152,11 +1160,12 @@
     const escapeHtml = (s = '') => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
     function applyCategoryTheme(catId) {
-      document.body.classList.remove('theme-food', 'theme-resort', 'theme-nature', 'theme-heritage');
+      document.body.classList.remove('theme-food', 'theme-resort', 'theme-nature', 'theme-heritage', 'theme-shopping');
       if (catId === 'all') return;
       const name = getCategoryName(catId);
       if (/مطاعم|كوفي|قهوة|أكل/i.test(name)) document.body.classList.add('theme-food');
       else if (/شاليه|منتجع|شاليهات|منتجعات/i.test(name)) document.body.classList.add('theme-resort');
+      else if (/تسوق|أسواق|مجمعات|مولات/i.test(name)) document.body.classList.add('theme-shopping');
       else if (/طبيعة|بحر|واحات|نخيل|بر|منتزه/i.test(name)) document.body.classList.add('theme-nature');
       else if (/تراث|تاريخ|متحف|قصر/i.test(name)) document.body.classList.add('theme-heritage');
     }
@@ -1508,6 +1517,7 @@
     const CATEGORY_ORDER = [
       'مطاعم وكوفيهات',
       'شاليهات ومنتجعات',
+      'تسوق',
       'طبيعة وبحر',
       'تراث وتاريخ'
     ];
@@ -1518,8 +1528,9 @@
       if (exactIdx !== -1) return exactIdx;
       if (/مطاعم|كوفي|قهوة|أكل/i.test(n)) return 0;
       if (/شاليه|منتجع|شاليهات|منتجعات/i.test(n)) return 1;
-      if (/طبيعة|بحر|واحات/i.test(n)) return 2;
-      if (/تراث|تاريخ|متحف|قصر/i.test(n)) return 3;
+      if (/تسوق|أسواق|مجمعات|مولات/i.test(n)) return 2;
+      if (/طبيعة|بحر|واحات/i.test(n)) return 3;
+      if (/تراث|تاريخ|متحف|قصر/i.test(n)) return 4;
       return 99;
     }
 
@@ -1528,8 +1539,9 @@
         all: '<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>',
         0: '<path d="M4 9h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a2.5 2.5 0 0 1 0 5h-2M8 3v2M12 3v2"/>',
         1: '<path d="M3 11l9-7 9 7M6 9.5V20h12V9.5M10 20v-6h4v6"/>',
-        2: '<path d="M2 9c3-3 5-3 7 0s5 3 7 0 4-3 6-1M2 16c3-3 5-3 7 0s5 3 7 0 4-3 6-1"/>',
-        3: '<path d="M4 20V8l2-3 2 3 4-4 4 4 2-3 2 3v12zM10 20v-5a2 2 0 0 1 4 0v5"/>',
+        2: '<path d="M5 8h14l1 13H4zM8.5 11V7a3.5 3.5 0 0 1 7 0v4"/>',
+        3: '<path d="M2 9c3-3 5-3 7 0s5 3 7 0 4-3 6-1M2 16c3-3 5-3 7 0s5 3 7 0 4-3 6-1"/>',
+        4: '<path d="M4 20V8l2-3 2 3 4-4 4 4 2-3 2 3v12zM10 20v-5a2 2 0 0 1 4 0v5"/>',
         99: '<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>'
       };
       const key = c.id === 'all' ? 'all' : getCategoryRank(c.name_ar);
