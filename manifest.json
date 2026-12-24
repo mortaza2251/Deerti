@@ -7,9 +7,14 @@
   "theme_color": "#f5b041",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%230f1115'/%3E%3Ctext x='96' y='128' font-size='96' text-anchor='middle' fill='%23f5b041' font-family='sans-serif'%3E%D8%AF%3C/text%3E%3C/svg%3E",
+      "src": "https://otkawiswthtypehwyvsu.supabase.co/storage/v1/object/public/Places/Logo.jpg",
       "sizes": "192x192",
-      "type": "image/svg+xml"
+      "type": "image/jpeg"
+    },
+    {
+      "src": "https://otkawiswthtypehwyvsu.supabase.co/storage/v1/object/public/Places/Logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
     }
   ]
 }
