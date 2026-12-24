@@ -1336,6 +1336,27 @@
       }
     }
 
+    // للأدمن: ربط مكان بهذا الجهاز حتى يبقى التعديل والحذف ظاهرين بدون وضع الأدمن
+    async function claimPlace(placeId, title, btn) {
+      if (!confirm(`تبي تربط «${title}» بجوالك وتصير صاحبه؟`)) return;
+      btn.disabled = true;
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/places?id=eq.${encodeURIComponent(placeId)}`, {
+          method: 'PATCH',
+          headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=representation' },
+          body: JSON.stringify({ owner_token: ownerToken }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status} - ${await res.text()}`);
+        const rows = await res.json();
+        if (rows?.[0]?.owner_token !== ownerToken) throw new Error('ما تغيّر صاحب المكان في قاعدة البيانات.');
+        allPlaces = allPlaces.map(p => String(p.id) === String(placeId) ? { ...p, owner_token: ownerToken } : p);
+        renderPlaces();
+      } catch (err) {
+        alert(`تعذر ربط المكان: ${err.message}`);
+        btn.disabled = false;
+      }
+    }
+
     function openEditPlaceModal(placeId) {
       const p = allPlaces.find(x => String(x.id) === String(placeId));
       if (!p) return;
@@ -1600,6 +1621,7 @@
               <button class="btn open-comments" data-id="${p.id}" data-title="${escapeHtml(p.title)}" type="button">التعليقات${cCount ? ` (${cCount})` : ''}</button>
               ${canManage ? `<button class="btn edit-place" data-id="${p.id}" type="button">تعديل</button>` : ''}
               ${canManage ? `<button class="btn danger delete-place" data-id="${p.id}" data-title="${escapeHtml(p.title)}" type="button">حذف</button>` : ''}
+              ${isAdminMode && p.owner_token !== ownerToken ? `<button class="btn claim-place" data-id="${p.id}" data-title="${escapeHtml(p.title)}" type="button">اربطه بي</button>` : ''}
             </div>
           </div>
         </div>`;
@@ -1642,6 +1664,7 @@
       list.querySelectorAll('.share-place').forEach(btn => btn.onclick = () => handleSharePlace(btn.dataset.id));
       list.querySelectorAll('.open-comments').forEach(btn => btn.onclick = () => openCommentsModal(btn.dataset.id, btn.dataset.title));
       list.querySelectorAll('.edit-place').forEach(btn => btn.onclick = () => openEditPlaceModal(btn.dataset.id));
+      list.querySelectorAll('.claim-place').forEach(btn => btn.onclick = () => claimPlace(btn.dataset.id, btn.dataset.title, btn));
       list.querySelectorAll('.delete-place').forEach(btn => btn.onclick = () => deletePlace(btn.dataset.id, btn.dataset.title, btn));
     }
 
@@ -1818,6 +1841,8 @@
     });
 
     async function init() {
+      // نطلب من المتصفح ما يمسح رمز صاحب المشاركة تلقائياً
+      try { navigator.storage?.persist?.().catch(() => {}); } catch {}
       unlockAdminFromUrlIfPresent();
       updateProfileButton();
       updateAdminButton();
