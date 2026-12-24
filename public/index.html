@@ -1664,7 +1664,37 @@
       } catch (err) { msg.className = 'msg-err'; msg.textContent = `فشل الإرسال: ${err.message}`; } finally { btn.disabled = false; }
     };
 
-    async function uploadSingleImage(file) {
+    // تصغير الصورة قبل الرفع: أسرع في التحميل، ويقبلها واتساب في معاينة الرابط
+    const IMAGE_MAX_BYTES = 300 * 1024;
+    async function compressImage(file) {
+      if (!file.type.startsWith('image/') || file.type === 'image/gif' || file.type === 'image/svg+xml') return file;
+      let bitmap;
+      try { bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { return file; }
+      try {
+        let best = null;
+        for (const maxSide of [1600, 1280, 1080]) {
+          const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(bitmap.width * scale);
+          canvas.height = Math.round(bitmap.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.imageSmoothingQuality = 'high';
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+          for (const quality of [0.86, 0.78, 0.7]) {
+            const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+            if (!blob) return file;
+            if (!best || blob.size < best.size) best = blob;
+            if (blob.size <= IMAGE_MAX_BYTES) return new File([blob], 'photo.jpg', { type: 'image/jpeg' });
+          }
+        }
+        return best.size < file.size ? new File([best], 'photo.jpg', { type: 'image/jpeg' }) : file;
+      } catch { return file; } finally { bitmap.close(); }
+    }
+
+    async function uploadSingleImage(originalFile) {
+      const file = await compressImage(originalFile);
       const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
       const path = `uploads/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext || 'jpg'}`;
       const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${STORAGE_BUCKET}/${path}`, { method: 'POST', headers: { ...headers, 'Content-Type': file.type || 'image/jpeg', 'x-upsert': 'true' }, body: file });
