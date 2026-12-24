@@ -481,6 +481,22 @@
     .lucky-rolling .lucky-frame { background: linear-gradient(90deg, #1d212b 25%, #333a49 50%, #1d212b 75%); background-size: 200% 100%; animation: shimmer 0.8s linear infinite; }
     .lucky-actions { display: flex; gap: 8px; }
     .lucky-actions .btn { flex: 1; min-height: 48px; font-size: 15px; }
+    /* تثبيت التطبيق */
+    .install-bar {
+      display: none; align-items: center; gap: 12px; margin-bottom: 14px; padding: 10px 12px;
+      background: #181b22; border: 1px solid rgba(245, 176, 65, 0.4); border-radius: 16px;
+    }
+    .install-bar.visible { display: flex; }
+    .install-bar img { width: 44px; height: 44px; border-radius: 11px; flex: none; }
+    .install-text { flex: 1; min-width: 0; font-size: 15px; font-weight: 700; }
+    .install-text small { display: block; font-size: 13px; font-weight: 400; color: #c3c8cf; margin-top: 2px; }
+    .install-bar .btn { min-height: 42px; font-size: 14px; }
+    .install-close { background: none; border: none; color: #9aa0a6; font-size: 22px; min-width: 36px; min-height: 42px; cursor: pointer; padding: 0; }
+    .install-steps { margin: 0 0 14px; padding-inline-start: 22px; font-size: 15px; line-height: 2; color: #e5e7eb; }
+    .install-steps svg { width: 20px; height: 20px; vertical-align: -4px; fill: none; stroke: #60a5fa; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    #profileInstallBtn { display: none; width: 100%; margin-top: 10px; min-height: 44px; }
+    #profileInstallBtn.visible { display: flex; }
+    .toast.ok { background: #10231a; color: #86efac; border-color: rgba(74, 222, 128, 0.4); }
     /* أيقونات التصنيفات والحالة فوق الصورة */
     .chip { display: inline-flex; align-items: center; gap: 7px; flex: none; }
     .chip svg { width: 17px; height: 17px; }
@@ -576,6 +592,13 @@
       </button>
     </div>
 
+    <div id="installBar" class="install-bar">
+      <img src="/icons/icon-192-v2.png" alt="" />
+      <div class="install-text">ثبّت ديرتي<small>افتحه من شاشتك</small></div>
+      <button id="installBtn" class="btn primary" type="button">تثبيت</button>
+      <button id="installCloseBtn" class="install-close" type="button" aria-label="إخفاء">×</button>
+    </div>
+
     <div class="toolbar">
       <input id="searchInput" class="search-input" type="search" placeholder="ابحث باسم المكان أو الوصف..." />
       <button id="openNowBtn" class="filter-btn" type="button">مفتوح الآن</button>
@@ -627,6 +650,7 @@
         </div>
         <div id="profileMsg"></div>
       </form>
+      <button id="profileInstallBtn" class="btn" type="button">ثبّت ديرتي على جوالك</button>
     </div>
   </div>
 
@@ -645,6 +669,17 @@
           <button id="luckyAgainBtn" class="btn" type="button">غيره</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <div id="installModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 class="modal-title">ثبّت ديرتي</h3>
+        <button id="closeInstallBtn" class="btn" type="button">إغلاق</button>
+      </div>
+      <ol id="installSteps" class="install-steps"></ol>
+      <a id="installChromeLink" class="btn primary" style="display:none;min-height:48px;">افتح ديرتي في كروم</a>
     </div>
   </div>
 
@@ -785,8 +820,9 @@
     // بعد تحميل الأماكن، الخطأ العابر يظهر كتنبيه قصير ولا يمسح القائمة
     let appReady = false;
     let toastTimer = null;
-    function showToast(msg) {
+    function showToast(msg, ok = false) {
       const el = document.getElementById('toast');
+      el.classList.toggle('ok', ok);
       el.textContent = msg;
       el.classList.add('show');
       clearTimeout(toastTimer);
@@ -1806,11 +1842,65 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
+    // تثبيت التطبيق: نافذة التثبيت في كروم، وخطوات يدوية للآيفون ومتصفح سامسونج
+    let installPrompt = null;
+    const ua = navigator.userAgent || '';
+    const isInstalled = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const isIos = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isInApp = /Instagram|Snapchat|FBAN|FBAV|TikTok|musical_ly|; wv\)/i.test(ua);
+    const needsChrome = /Android/i.test(ua) && (/SamsungBrowser/i.test(ua) || isInApp);
+    function updateInstallUi() {
+      const available = !isInstalled() && Boolean(installPrompt || isIos || needsChrome);
+      let hiddenUntil = 0;
+      try { hiddenUntil = Number(localStorage.getItem('deerti_install_hidden_until') || 0); } catch {}
+      document.getElementById('installBar').classList.toggle('visible', available && Date.now() > hiddenUntil);
+      document.getElementById('profileInstallBtn').classList.toggle('visible', available);
+    }
+    async function startInstall() {
+      if (installPrompt && !needsChrome) {
+        const promptEvent = installPrompt;
+        installPrompt = null;
+        try { await promptEvent.prompt(); await promptEvent.userChoice; } catch {}
+        updateInstallUi();
+        return;
+      }
+      const steps = isIos
+        ? [
+            ...(isInApp ? ['افتح ديرتي في سفاري أولاً.'] : []),
+            'اضغط زر المشاركة <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg> وإذا ما لقيته اضغط ⋯ ثم «مشاركة».',
+            'انزل واختر «إضافة إلى الشاشة الرئيسية».',
+            'اضغط «إضافة»، وبعدها افتح ديرتي من الأيقونة وأضف أماكنك منها.'
+          ]
+        : ['افتح ديرتي في كروم من الزر تحت.', 'اضغط «تثبيت» من الشريط أعلى الصفحة.', 'انتظر شوي، وتلقى ديرتي مع تطبيقاتك.'];
+      document.getElementById('installSteps').innerHTML = steps.map(t => `<li>${t}</li>`).join('');
+      const link = document.getElementById('installChromeLink');
+      link.style.display = isIos ? 'none' : 'flex';
+      if (!isIos) link.href = `intent://${location.host}/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(location.origin + '/')};end`;
+      document.getElementById('profileModal').classList.remove('open');
+      document.getElementById('installModal').classList.add('open');
+    }
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; updateInstallUi(); });
+    window.addEventListener('appinstalled', () => {
+      installPrompt = null;
+      document.getElementById('installBar').classList.remove('visible');
+      document.getElementById('profileInstallBtn').classList.remove('visible');
+      showToast('تم التثبيت، تلقى ديرتي مع تطبيقاتك.', true);
+    });
+    document.getElementById('installBtn').onclick = startInstall;
+    document.getElementById('profileInstallBtn').onclick = startInstall;
+    document.getElementById('closeInstallBtn').onclick = () => document.getElementById('installModal').classList.remove('open');
+    document.getElementById('installCloseBtn').onclick = () => {
+      try { localStorage.setItem('deerti_install_hidden_until', String(Date.now() + 14 * 24 * 60 * 60 * 1000)); } catch {}
+      document.getElementById('installBar').classList.remove('visible');
+    };
+    updateInstallUi();
+
     // إغلاق النوافذ بالضغط خارجها، مع تأكيد إذا فيه كتابة ما انحفظت
     [
       ['profileModal', 'closeProfileBtn'],
       ['shareModal', 'closeShareModalBtn'],
       ['luckyModal', 'closeLuckyBtn'],
+      ['installModal', 'closeInstallBtn'],
       ['commentsModal', 'closeModalBtn', 'bodyInput'],
       ['addPlaceModal', 'closeAddPlaceBtn', 'submitPlaceBtn', true],
       ['editPlaceModal', 'closeEditPlaceBtn', 'submitEditPlaceBtn', true],
