@@ -1,14 +1,61 @@
+// ديرتي: يحفظ آخر نسخة من التطبيق والصور حتى يفتح بدون إنترنت
+const SHELL = "deerti-shell-v1";
+const IMAGES = "deerti-images-v1";
+const MAX_IMAGES = 80;
+
 self.addEventListener("install", (event) => {
   self.skipWaiting();
+  event.waitUntil(
+    caches.open(SHELL)
+      .then((cache) => cache.addAll(["/", "/manifest.json", "/icons/icon-192-v2.png"]))
+      .catch(() => {})
+  );
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== SHELL && k !== IMAGES).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
 });
 
+async function networkFirst(request, key) {
+  const cache = await caches.open(SHELL);
+  try {
+    const response = await fetch(request);
+    if (response.ok) cache.put(key, response.clone()).catch(() => {});
+    return response;
+  } catch (error) {
+    const cached = await cache.match(key);
+    if (cached) return cached;
+    throw error;
+  }
+}
+
+async function cachedImage(url) {
+  const cache = await caches.open(IMAGES);
+  const cached = await cache.match(url);
+  if (cached) return cached;
+  const response = await fetch(url, { mode: "cors", credentials: "omit" });
+  if (response.ok) {
+    cache.put(url, response.clone())
+      .then(() => cache.keys())
+      .then((keys) => Promise.all(keys.slice(0, Math.max(0, keys.length - MAX_IMAGES)).map((k) => cache.delete(k))))
+      .catch(() => {});
+  }
+  return response;
+}
+
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
-  event.respondWith(
-    fetch(event.request).catch(() => caches.match(event.request))
-  );
+  const { request } = event;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (request.mode === "navigate" && url.origin === self.location.origin) {
+    event.respondWith(networkFirst(request, "/"));
+  } else if (url.origin === self.location.origin) {
+    event.respondWith(networkFirst(request, url.pathname));
+  } else if (request.destination === "image" && url.pathname.includes("/storage/v1/object/public/Places/")) {
+    event.respondWith(cachedImage(request.url).catch(() => fetch(request)));
+  }
 });

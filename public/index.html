@@ -509,6 +509,46 @@
     .gallery-badge { z-index: 1; }
     .gallery-wrap .status-pill { position: absolute; top: 10px; right: 10px; z-index: 1; pointer-events: none; background: rgba(15,17,21,0.84); }
     .status-pill::before { content: ''; width: 7px; height: 7px; border-radius: 999px; background: currentColor; }
+    /* المفضلة والترتيب وصفحة المكان */
+    .bottom-nav-inner { grid-template-columns: repeat(4, 1fr); }
+    .nav-item.home { color: #c3c8cf; }
+    .nav-item.current { color: var(--accent); }
+    .list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; font-size: 14px; color: #c3c8cf; min-height: 40px; }
+    .sort-select { background: #181b22; color: var(--text); border: 1px solid var(--border); border-radius: 12px; font-size: 14px; min-height: 40px; padding: 0 12px 0 34px;
+      appearance: none; -webkit-appearance: none; background-repeat: no-repeat; background-position: left 12px center; background-size: 14px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c3c8cf' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E"); }
+    .fav-btn {
+      position: absolute; top: 8px; left: 8px; z-index: 2; width: 44px; height: 44px; border-radius: 999px; border: none; cursor: pointer;
+      background: rgba(15,17,21,0.72); color: #fff; display: flex; align-items: center; justify-content: center; padding: 0;
+    }
+    .fav-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+    .fav-btn.active { color: #ff5a6e; }
+    .fav-btn.active svg { fill: currentColor; }
+    .no-photo { height: 120px; display: flex; align-items: center; justify-content: center; color: var(--accent); background: #1d212a; cursor: pointer; }
+    .no-photo svg { width: 44px; height: 44px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.7; }
+    #placesList .card-img { cursor: pointer; }
+    .title-btn { background: none; border: none; padding: 0; margin: 0; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+    .place-page {
+      position: fixed; inset: 0; z-index: 45; background: #0f1115; overflow-y: auto; overscroll-behavior: contain;
+      visibility: hidden; opacity: 0; transform: translateY(24px); transition: opacity 0.2s ease, transform 0.24s ease-out, visibility 0.24s;
+    }
+    .place-page.open { visibility: visible; opacity: 1; transform: none; }
+    body.page-open { overflow: hidden; }
+    .page-inner { max-width: 480px; margin: 0 auto; padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
+    .page-bar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; background: #0f1115; }
+    .page-bar .btn { min-height: 44px; font-size: 15px; }
+    .place-page .card-img { height: min(76vw, 340px); }
+    .place-page .no-photo { height: 180px; cursor: default; }
+    .page-body { padding: 18px 16px 0; }
+    .page-body .title { font-size: 25px; }
+    .page-desc { font-size: 16px; line-height: 1.8; color: #e5e7eb; margin: 16px 0; white-space: pre-line; }
+    .page-facts { margin: 16px 0; border-top: 1px solid var(--border); }
+    .page-facts div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 15px; }
+    .page-facts dt { color: #9aa0a6; }
+    .page-facts dd { margin: 0; text-align: end; }
+    .page-rate { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
+    .page-rate .star-btn { font-size: 30px; min-width: 42px; min-height: 46px; }
+    .page-body .card-actions .btn { min-height: 48px; }
     /* حركة خفيفة */
     .btn, .chip, .lucky-btn, .nav-item, .star-btn { transition: transform 0.12s ease; }
     .btn:active, .chip:active, .lucky-btn:active, .nav-item:active, .star-btn:active { transform: scale(0.95); }
@@ -605,6 +645,14 @@
     </div>
 
     <div id="categoriesBar" class="chips"></div>
+    <div class="list-head">
+      <span id="listCount" role="status"></span>
+      <select id="sortSelect" class="sort-select" aria-label="ترتيب الأماكن">
+        <option value="new">الأحدث</option>
+        <option value="top">الأعلى تقييماً</option>
+        <option value="name">حسب الاسم</option>
+      </select>
+    </div>
     <div id="placesList">
       <div class="card skeleton-card">
         <div class="skeleton-box" style="height:224px;"></div>
@@ -619,9 +667,13 @@
 
   <nav class="bottom-nav" aria-label="التنقل الرئيسي">
     <div class="bottom-nav-inner">
-      <button id="homeBtn" class="nav-item home" type="button">
+      <button id="homeBtn" class="nav-item home current" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
         <span class="nav-label">الرئيسية</span>
+      </button>
+      <button id="favNavBtn" class="nav-item" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.4 3.5 9.3A4.8 4.8 0 0 1 12 6.4a4.8 4.8 0 0 1 8.5 2.9c0 6.1-8.5 11.2-8.5 11.2z"/></svg>
+        <span class="nav-label">المفضلة</span>
       </button>
       <button id="openAddPlaceBtn" class="nav-item add" type="button">
         <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>
@@ -633,6 +685,7 @@
       </button>
     </div>
   </nav>
+  <section id="placePage" class="place-page" aria-hidden="true" aria-label="صفحة المكان"></section>
   <div id="toast" class="toast" role="status"></div>
 
   <div id="profileModal" class="modal-backdrop">
@@ -821,6 +874,7 @@
     let appReady = false;
     let toastTimer = null;
     function showToast(msg, ok = false) {
+      if (document.getElementById('splash-screen')) { setTimeout(() => showToast(msg, ok), 300); return; }
       const el = document.getElementById('toast');
       el.classList.toggle('ok', ok);
       el.textContent = msg;
@@ -1066,8 +1120,11 @@
     let allPlaces = [], allCategories = [], ratingsByPlace = {}, commentsCountByPlace = {};
     let activeCityId = null, activeCategoryId = 'all', onlyOpenNow = false, searchQuery = '', currentPlaceId = null, editingPlaceId = null;
     let editableImages = [];
-    let focusedPlaceId = null;
-    let luckyFocus = false;
+    let openPlaceId = null;
+    let sortMode = 'new';
+    let favoritesOnly = false;
+    let favoriteIds = new Set();
+    try { favoriteIds = new Set(JSON.parse(localStorage.getItem('deerti_favorites') || '[]').map(String)); } catch {}
     let sharingPlaceId = null;
 
     let lbImages = [];
@@ -1346,10 +1403,7 @@
           throw new Error('ما تقدر تحذف إلا المشاركات اللي أضفتها من هذا الجهاز.');
         }
         allPlaces = allPlaces.filter(p => String(p.id) !== String(placeId));
-        if (String(focusedPlaceId) === String(placeId)) {
-          focusedPlaceId = null;
-          clearFocusedPlaceUrl();
-        }
+        if (String(openPlaceId) === String(placeId)) closePlace();
         renderPlaces();
       } catch (err) {
         alert(`تعذر حذف المشاركة: ${err.message}`);
@@ -1480,7 +1534,6 @@
         return `<button class="chip ${c.id === activeCategoryId ? 'active' : ''}" data-id="${c.id}" data-resort="${isResort ? '1' : '0'}" type="button">${getCategoryIcon(c)}${escapeHtml(c.name_ar)}</button>`;
       }).join('');
       bar.querySelectorAll('.chip').forEach(btn => btn.onclick = () => {
-        if (focusedPlaceId) { focusedPlaceId = null; clearFocusedPlaceUrl(); }
         activeCategoryId = btn.dataset.id;
         applyCategoryTheme(activeCategoryId);
         renderCategories(categories);
@@ -1494,6 +1547,7 @@
     function getVisiblePlaces(source) {
       const q = searchQuery.trim().toLowerCase();
       return source.filter(p =>
+        (!favoritesOnly || favoriteIds.has(String(p.id))) &&
         (activeCategoryId === 'all' || String(p.category_id) === String(activeCategoryId)) &&
         (!onlyOpenNow || Boolean(p.is_open_now)) &&
         (!q || `${p.title||''} ${p.description||''} ${p.discoverer_name||''}`.toLowerCase().includes(q))
@@ -1544,123 +1598,67 @@
     };
     document.getElementById('luckyOpenBtn').onclick = () => {
       document.getElementById('closeLuckyBtn').click();
-      focusedPlaceId = luckyId;
-      luckyFocus = true;
-      renderPlaces();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      openPlace(luckyId);
     };
 
-    function renderPlaces() {
-      const list = document.getElementById('placesList');
-      if (!focusedPlaceId) luckyFocus = false;
-      const basePlaces = focusedPlaceId
-        ? allPlaces.filter(p => String(p.id) === String(focusedPlaceId))
-        : allPlaces;
+    const placeRating = (p) => {
+      const st = ratingsByPlace[p.id];
+      return { avg: Number(st ? st.avg : p.rating) || 0, count: st?.count || 0 };
+    };
+    function sortPlaces(places) {
+      if (sortMode === 'top') return [...places].sort((a, b) => placeRating(b).avg - placeRating(a).avg || placeRating(b).count - placeRating(a).count);
+      if (sortMode === 'name') return [...places].sort((a, b) => String(a.title || '').localeCompare(String(b.title || ''), 'ar'));
+      return places;
+    }
 
-      const filtered = getVisiblePlaces(basePlaces);
-
-      const focusedPlace = focusedPlaceId ? allPlaces.find(p => String(p.id) === String(focusedPlaceId)) : null;
-      const focusBanner = focusedPlaceId ? `
-        <div class="card focus-banner">
-          <div>
-            <div style="font-size:11px;color:var(--muted);">${luckyFocus ? 'اخترنا لك' : 'مشاركة مباشرة'}</div>
-            <div style="font-size:13px;color:var(--accent);font-weight:700;">${escapeHtml(focusedPlace?.title || 'مكان محدد')}</div>
-          </div>
-          <button id="showAllPlacesBtn" class="btn sm" type="button">عرض كل الأماكن</button>
+    function getPlaceParts(p) {
+      const st = ratingsByPlace[p.id], myStar = st?.myRating || 0, id = escapeHtml(p.id);
+      const cCount = commentsCountByPlace[p.id] || 0;
+      const mine = myPlaceIds.has(String(p.id)), canManage = isAdminMode || mine;
+      const imgs = getPlaceImages(p), fav = favoriteIds.has(String(p.id));
+      const category = getCategoryName(p.category_id);
+      const statusPill = `<span class="status-pill ${p.is_open_now ? 'open' : 'closed'}">${p.is_open_now ? 'مفتوح الآن' : 'مغلق حالياً'}</span>`;
+      const favBtn = `<button type="button" class="fav-btn ${fav ? 'active' : ''}" data-id="${id}" aria-pressed="${fav}" aria-label="${fav ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.4 3.5 9.3A4.8 4.8 0 0 1 12 6.4a4.8 4.8 0 0 1 8.5 2.9c0 6.1-8.5 11.2-8.5 11.2z"/></svg></button>`;
+      const photo = `
+        <div class="gallery-wrap">
+          ${imgs.length
+            ? `<div class="gallery" data-total="${imgs.length}">${imgs.map((url, idx) => `<img class="card-img" data-place-id="${id}" data-img-index="${idx}" src="${escapeHtml(url)}" alt="${escapeHtml(p.title)}" loading="lazy" />`).join('')}</div>`
+            : `<div class="no-photo" data-id="${id}">${getCategoryIcon({ id: p.category_id, name_ar: category })}</div>`}
+          ${statusPill}
+          ${favBtn}
+          ${imgs.length > 1 ? `<span class="gallery-badge">1 / ${imgs.length}</span>` : ''}
         </div>
-      ` : '';
+        ${imgs.length > 1 ? `<div class="gallery-dots">${imgs.map((_, idx) => `<button type="button" class="gallery-dot ${idx === 0 ? 'active' : ''}" data-idx="${idx}" aria-label="صورة ${idx + 1}"></button>`).join('')}</div>` : ''}`;
+      const catName = p.tag_label || category;
+      return {
+        photo,
+        rating: `<span class="rating">★ ${st ? st.avg : (p.rating ?? '-')}${st ? ` (${st.count})` : ''}</span>`,
+        tag: catName ? `<div class="badges-row"><span class="tag">${escapeHtml(catName)}</span></div>` : '',
+        stars: `
+          <div class="stars" data-place-id="${id}">${[1,2,3,4,5].map(n => `<button type="button" class="star-btn ${n <= myStar ? 'active' : ''}" data-star="${n}" aria-label="${n} من 5">★</button>`).join('')}</div>
+          <span class="rating-hint">${myStar ? `تقييمك: ${myStar}/5` : 'قيّم المكان'}</span>`,
+        actions: `
+          <div class="card-actions">
+            ${/^https?:\/\//i.test(p.maps_url || '') ? `<a class="btn map" href="${escapeHtml(p.maps_url)}" target="_blank" rel="noopener noreferrer">الخريطة</a>` : ''}
+            <button class="btn share share-place" data-id="${id}" type="button">مشاركة</button>
+            <button class="btn open-comments" data-id="${id}" data-title="${escapeHtml(p.title)}" type="button">التعليقات${cCount ? ` (${cCount})` : ''}</button>
+            ${canManage ? `<button class="btn edit-place" data-id="${id}" type="button">تعديل</button>` : ''}
+            ${canManage ? `<button class="btn danger delete-place" data-id="${id}" data-title="${escapeHtml(p.title)}" type="button">حذف</button>` : ''}
+            ${isAdminMode && !mine ? `<button class="btn claim-place" data-id="${id}" data-title="${escapeHtml(p.title)}" type="button">اربطه بي</button>` : ''}
+          </div>`
+      };
+    }
 
-      if (!filtered.length) {
-        list.className = 'status';
-        list.innerHTML = `${focusBanner}<div>${focusedPlaceId ? 'المشاركة المطلوبة غير موجودة أو تم حذفها.' : 'لا توجد أماكن مطابقة للبحث أو الفلتر الحالي.'}</div>`;
-        const showAllBtn = document.getElementById('showAllPlacesBtn');
-        if (showAllBtn) {
-          showAllBtn.onclick = () => {
-            focusedPlaceId = null;
-            clearFocusedPlaceUrl();
-            renderPlaces();
-          };
-        }
-        return;
-      }
-
-      list.className = '';
-      list.innerHTML = focusBanner + filtered.map(p => {
-        const st = ratingsByPlace[p.id], myStar = st?.myRating || 0;
-        const cCount = commentsCountByPlace[p.id] || 0;
-        const canManage = isAdminMode || myPlaceIds.has(String(p.id));
-        const imgs = getPlaceImages(p);
-        const catName = p.tag_label || getCategoryName(p.category_id);
-        const statusPill = `<span class="status-pill ${p.is_open_now ? 'open' : 'closed'}">${p.is_open_now ? 'مفتوح الآن' : 'مغلق حالياً'}</span>`;
-        return `<div class="card">
-          ${imgs.length ? `
-            <div class="gallery-wrap">
-              <div class="gallery" data-total="${imgs.length}">
-                ${imgs.map((url, idx) => `<img class="card-img" data-place-id="${p.id}" data-img-index="${idx}" src="${escapeHtml(url)}" alt="${escapeHtml(p.title)}" loading="lazy" />`).join('')}
-              </div>
-              ${statusPill}
-              ${imgs.length > 1 ? `<span class="gallery-badge">1 / ${imgs.length}</span>` : ''}
-            </div>
-            ${imgs.length > 1 ? `
-              <div class="gallery-dots">
-                ${imgs.map((_, idx) => `<button type="button" class="gallery-dot ${idx === 0 ? 'active' : ''}" data-idx="${idx}" aria-label="صورة ${idx + 1}"></button>`).join('')}
-              </div>
-            ` : ''}
-          ` : ''}
-          <div class="card-body">
-            <div class="card-top">
-              <h2 class="title">${escapeHtml(p.title)}</h2>
-              <span class="rating">★ ${st ? st.avg : (p.rating ?? '-')}${st ? ` (${st.count})` : ''}</span>
-            </div>
-            <div class="badges-row">
-              ${catName ? `<span class="tag">${escapeHtml(catName)}</span>` : ''}
-              ${imgs.length ? '' : statusPill}
-            </div>
-            ${p.description ? `<p class="desc">${escapeHtml(p.description)}</p>` : ''}
-            <div class="meta">
-              ${p.best_time ? `<span>🕒 ${escapeHtml(p.best_time)}</span>` : ''}
-              <span>المكتشف: ${escapeHtml(p.discoverer_name || 'مكتشف ديرتي')}</span>
-            </div>
-            <div class="stars-row">
-              <div class="stars" data-place-id="${p.id}">${[1,2,3,4,5].map(n => `<button type="button" class="star-btn ${n <= myStar ? 'active' : ''}" data-star="${n}" aria-label="${n} من 5">★</button>`).join('')}</div>
-              <span class="rating-hint">${myStar ? `تقييمك: ${myStar}/5` : 'قيّم المكان'}</span>
-            </div>
-            <div class="card-actions">
-              ${/^https?:\/\//i.test(p.maps_url || '') ? `<a class="btn map" href="${escapeHtml(p.maps_url)}" target="_blank" rel="noopener noreferrer">الخريطة</a>` : ''}
-              <button class="btn share share-place" data-id="${p.id}" type="button">مشاركة</button>
-              <button class="btn open-comments" data-id="${p.id}" data-title="${escapeHtml(p.title)}" type="button">التعليقات${cCount ? ` (${cCount})` : ''}</button>
-              ${canManage ? `<button class="btn edit-place" data-id="${p.id}" type="button">تعديل</button>` : ''}
-              ${canManage ? `<button class="btn danger delete-place" data-id="${p.id}" data-title="${escapeHtml(p.title)}" type="button">حذف</button>` : ''}
-              ${isAdminMode && !myPlaceIds.has(String(p.id)) ? `<button class="btn claim-place" data-id="${p.id}" data-title="${escapeHtml(p.title)}" type="button">اربطه بي</button>` : ''}
-            </div>
-          </div>
-        </div>`;
-      }).join('');
-
-      const showAllBtn = document.getElementById('showAllPlacesBtn');
-      if (showAllBtn) {
-        showAllBtn.onclick = () => {
-          focusedPlaceId = null;
-          clearFocusedPlaceUrl();
-          renderPlaces();
-        };
-      }
-
-      list.querySelectorAll('.card-img').forEach(img => {
-        img.onclick = () => openLightbox(img.dataset.placeId, Number(img.dataset.imgIndex || 0));
-      });
-
-      list.querySelectorAll('.card').forEach(card => {
-        const gal = card.querySelector('.gallery');
+    function bindPlaceControls(root) {
+      root.querySelectorAll('.gallery-wrap').forEach(wrap => {
+        const gal = wrap.querySelector('.gallery');
         if (!gal) return;
-        const badge = card.querySelector('.gallery-badge');
-        const dots = Array.from(card.querySelectorAll('.gallery-dot'));
+        const badge = wrap.querySelector('.gallery-badge');
+        const dotsBox = wrap.nextElementSibling;
+        const dots = dotsBox?.classList.contains('gallery-dots') ? Array.from(dotsBox.children) : [];
         const total = Number(gal.dataset.total || 1);
         dots.forEach(dot => {
-          dot.onclick = () => {
-            const i = Number(dot.dataset.idx);
-            gal.scrollTo({ left: -i * gal.clientWidth, behavior: 'smooth' });
-          };
+          dot.onclick = () => gal.scrollTo({ left: -Number(dot.dataset.idx) * gal.clientWidth, behavior: 'smooth' });
         });
         gal.addEventListener('scroll', () => {
           const idx = Math.min(total - 1, Math.max(0, Math.round(Math.abs(gal.scrollLeft) / Math.max(1, gal.clientWidth))));
@@ -1668,17 +1666,134 @@
           dots.forEach((d, i) => d.classList.toggle('active', i === idx));
         }, { passive: true });
       });
-
-      list.querySelectorAll('.desc').forEach(d => d.onclick = () => d.classList.toggle('expanded'));
-      list.querySelectorAll('.stars').forEach(box => box.querySelectorAll('.star-btn').forEach(btn => btn.onclick = () => ratePlace(box.dataset.placeId, Number(btn.dataset.star))));
-      list.querySelectorAll('.share-place').forEach(btn => btn.onclick = () => handleSharePlace(btn.dataset.id));
-      list.querySelectorAll('.open-comments').forEach(btn => btn.onclick = () => openCommentsModal(btn.dataset.id, btn.dataset.title));
-      list.querySelectorAll('.edit-place').forEach(btn => btn.onclick = () => openEditPlaceModal(btn.dataset.id));
-      list.querySelectorAll('.claim-place').forEach(btn => btn.onclick = () => claimPlace(btn.dataset.id, btn.dataset.title, btn));
-      list.querySelectorAll('.delete-place').forEach(btn => btn.onclick = () => deletePlace(btn.dataset.id, btn.dataset.title, btn));
+      const on = (selector, fn) => root.querySelectorAll(selector).forEach(el => { el.onclick = () => fn(el); });
+      on('.fav-btn', el => toggleFavorite(el.dataset.id));
+      on('.star-btn', el => ratePlace(el.parentElement.dataset.placeId, Number(el.dataset.star)));
+      on('.share-place', el => handleSharePlace(el.dataset.id));
+      on('.open-comments', el => openCommentsModal(el.dataset.id, el.dataset.title));
+      on('.edit-place', el => openEditPlaceModal(el.dataset.id));
+      on('.claim-place', el => claimPlace(el.dataset.id, el.dataset.title, el));
+      on('.delete-place', el => deletePlace(el.dataset.id, el.dataset.title, el));
     }
 
-    document.getElementById('searchInput').addEventListener('input', e => { searchQuery = e.target.value; if (focusedPlaceId) { focusedPlaceId = null; clearFocusedPlaceUrl(); } renderPlaces(); });
+    function renderPlaces() {
+      const list = document.getElementById('placesList');
+      const places = sortPlaces(getVisiblePlaces(allPlaces));
+      document.getElementById('listCount').textContent = `عدد الأماكن: ${places.length}`;
+      if (!places.length) {
+        list.className = 'status';
+        list.textContent = favoritesOnly && !favoriteIds.size
+          ? 'مفضلتك فاضية. اضغط القلب على أي مكان يعجبك وتلقاه هنا.'
+          : 'لا توجد أماكن مطابقة للبحث أو الفلتر الحالي.';
+      } else {
+        list.classList.remove('status', 'error');
+        list.innerHTML = places.map(p => {
+          const part = getPlaceParts(p);
+          return `<div class="card">
+            ${part.photo}
+            <div class="card-body">
+              <div class="card-top">
+                <h2 class="title"><button type="button" class="title-btn" data-id="${escapeHtml(p.id)}">${escapeHtml(p.title)}</button></h2>
+                ${part.rating}
+              </div>
+              ${part.tag}
+              ${p.description ? `<p class="desc" data-id="${escapeHtml(p.id)}">${escapeHtml(p.description)}</p>` : ''}
+              ${part.actions}
+            </div>
+          </div>`;
+        }).join('');
+        bindPlaceControls(list);
+        list.querySelectorAll('.card-img').forEach(el => { el.onclick = () => openPlace(el.dataset.placeId); });
+        list.querySelectorAll('.title-btn, .desc, .no-photo').forEach(el => { el.onclick = () => openPlace(el.dataset.id); });
+      }
+      renderPlacePage();
+    }
+
+    // صفحة المكان: لها رابط خاص، وزر الرجوع في الجوال يقفلها
+    function renderPlacePage() {
+      const page = document.getElementById('placePage');
+      const p = openPlaceId ? allPlaces.find(x => String(x.id) === String(openPlaceId)) : null;
+      page.classList.toggle('open', Boolean(p));
+      page.setAttribute('aria-hidden', String(!p));
+      document.body.classList.toggle('page-open', Boolean(p));
+      if (!p) return;
+      const part = getPlaceParts(p);
+      const slide = page.dataset.id === String(p.id) ? (page.querySelector('.gallery')?.scrollLeft || 0) : 0;
+      page.dataset.id = String(p.id);
+      page.innerHTML = `
+        <div class="page-inner">
+          <div class="page-bar"><button id="closePlaceBtn" class="btn" type="button">→ رجوع</button></div>
+          ${part.photo}
+          <div class="page-body">
+            <div class="card-top"><h2 class="title">${escapeHtml(p.title)}</h2>${part.rating}</div>
+            ${part.tag}
+            ${p.description ? `<p class="page-desc">${escapeHtml(p.description)}</p>` : ''}
+            <dl class="page-facts">
+              ${p.best_time ? `<div><dt>أفضل وقت للزيارة</dt><dd>${escapeHtml(p.best_time)}</dd></div>` : ''}
+              <div><dt>المكتشف</dt><dd>${escapeHtml(p.discoverer_name || 'مكتشف ديرتي')}</dd></div>
+            </dl>
+            <div class="page-rate">${part.stars}</div>
+            ${part.actions}
+          </div>
+        </div>`;
+      bindPlaceControls(page);
+      if (slide) page.querySelector('.gallery')?.scrollTo({ left: slide });
+      page.querySelectorAll('.card-img').forEach(el => { el.onclick = () => openLightbox(el.dataset.placeId, Number(el.dataset.imgIndex || 0)); });
+      document.getElementById('closePlaceBtn').onclick = closePlace;
+    }
+
+    function openPlace(placeId) {
+      if (!allPlaces.some(p => String(p.id) === String(placeId))) return;
+      openPlaceId = String(placeId);
+      history.pushState({ deertiPlace: openPlaceId }, '', `${location.pathname}?place=${encodeURIComponent(openPlaceId)}`);
+      renderPlacePage();
+      document.getElementById('placePage').scrollTop = 0;
+    }
+    function closePlace() {
+      if (history.state?.deertiPlace) { history.back(); return; }
+      openPlaceId = null;
+      clearFocusedPlaceUrl();
+      renderPlacePage();
+    }
+    function syncPlaceFromUrl() {
+      openPlaceId = getFocusedPlaceIdFromUrl();
+      if (openPlaceId && appReady && !allPlaces.some(p => String(p.id) === String(openPlaceId))) {
+        openPlaceId = null;
+        clearFocusedPlaceUrl();
+        showToast('المكان غير موجود أو تم حذفه.');
+      }
+      renderPlacePage();
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && openPlaceId && !document.querySelector('.modal-backdrop.open, .lightbox.open')) closePlace();
+    });
+
+    function toggleFavorite(placeId) {
+      const id = String(placeId), adding = !favoriteIds.has(id);
+      if (adding) favoriteIds.add(id); else favoriteIds.delete(id);
+      try { localStorage.setItem('deerti_favorites', JSON.stringify([...favoriteIds])); } catch {}
+      if (favoritesOnly) { renderPlaces(); return; }
+      document.querySelectorAll('.fav-btn').forEach(btn => {
+        if (btn.dataset.id !== id) return;
+        btn.classList.toggle('active', adding);
+        btn.setAttribute('aria-pressed', String(adding));
+        btn.setAttribute('aria-label', adding ? 'إزالة من المفضلة' : 'إضافة للمفضلة');
+      });
+    }
+    function setFavoritesOnly(value) {
+      favoritesOnly = value;
+      document.getElementById('favNavBtn').classList.toggle('current', value);
+      document.getElementById('homeBtn').classList.toggle('current', !value);
+    }
+    document.getElementById('favNavBtn').onclick = () => {
+      if (!appReady) return;
+      document.getElementById('homeBtn').click();
+      setFavoritesOnly(true);
+      renderPlaces();
+    };
+    document.getElementById('sortSelect').onchange = (e) => { sortMode = e.target.value; renderPlaces(); };
+
+    document.getElementById('searchInput').addEventListener('input', e => { searchQuery = e.target.value; renderPlaces(); });
     document.getElementById('openNowBtn').addEventListener('click', e => { onlyOpenNow = !onlyOpenNow; e.currentTarget.classList.toggle('active', onlyOpenNow); renderPlaces(); });
 
     async function loadComments(placeId) {
@@ -1806,8 +1921,8 @@
     };
 
     document.getElementById('homeBtn').onclick = () => {
-      if (focusedPlaceId) { focusedPlaceId = null; clearFocusedPlaceUrl(); }
       activeCategoryId = 'all';
+      setFavoritesOnly(false);
       onlyOpenNow = false;
       searchQuery = '';
       document.getElementById('searchInput').value = '';
@@ -1899,11 +2014,8 @@
       });
     });
 
-    window.addEventListener('hashchange', () => {
-      focusedPlaceId = getFocusedPlaceIdFromUrl();
-      luckyFocus = false;
-      renderPlaces();
-    });
+    window.addEventListener('popstate', syncPlaceFromUrl);
+    window.addEventListener('hashchange', syncPlaceFromUrl);
 
     async function init() {
       // نطلب من المتصفح ما يمسح رمز صاحب المشاركة تلقائياً
@@ -1915,19 +2027,35 @@
       trackAppVisit();
       const savedName = getSavedUsername();
       if (savedName) syncProfileToSupabase(savedName);
-      focusedPlaceId = getFocusedPlaceIdFromUrl();
       try {
-        const [cities, categories, places] = await Promise.all([
-          fetchTable('cities?is_active=eq.true&order=sort_order.asc'),
-          fetchTable('categories?is_active=eq.true&order=sort_order.asc'),
-          fetchTable('places?status=eq.approved&order=created_at.desc'),
-        ]);
-        activeCityId = cities[0]?.id || null;
-        document.getElementById('cityBadge').textContent = cities[0]?.name_ar || 'لا توجد مدينة';
-        allCategories = categories; allPlaces = places;
-        await Promise.all([loadRatings(), loadCommentsCounts(), loadMyPlaces()]);
-        renderCategories(categories); renderPlaces();
+        let data, offline = false;
+        try {
+          const [cities, categories, places] = await Promise.all([
+            fetchTable('cities?is_active=eq.true&order=sort_order.asc'),
+            fetchTable('categories?is_active=eq.true&order=sort_order.asc'),
+            fetchTable('places?status=eq.approved&order=created_at.desc'),
+          ]);
+          data = { cities, categories, places };
+        } catch (err) {
+          // بدون إنترنت: نعرض آخر نسخة محفوظة في الجوال
+          try { data = JSON.parse(localStorage.getItem('deerti_snapshot') || 'null'); } catch {}
+          if (!data) throw err;
+          offline = true;
+        }
+        activeCityId = data.cities[0]?.id || null;
+        document.getElementById('cityBadge').textContent = data.cities[0]?.name_ar || 'لا توجد مدينة';
+        allCategories = data.categories; allPlaces = data.places;
+        if (offline) {
+          ratingsByPlace = data.ratings || {};
+          commentsCountByPlace = data.comments || {};
+        } else {
+          await Promise.all([loadRatings(), loadCommentsCounts(), loadMyPlaces()]);
+          try { localStorage.setItem('deerti_snapshot', JSON.stringify({ ...data, ratings: ratingsByPlace, comments: commentsCountByPlace })); } catch {}
+        }
         appReady = true;
+        renderCategories(allCategories); renderPlaces();
+        syncPlaceFromUrl();
+        if (offline) showToast('ما فيه اتصال، تشوف آخر نسخة محفوظة.');
         const listEl = document.getElementById('placesList');
         listEl.classList.add('first-load');
         setTimeout(() => listEl.classList.remove('first-load'), 700);
