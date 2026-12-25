@@ -1283,7 +1283,7 @@
 
     function buildShareText(p) {
       const st = ratingsByPlace[p.id];
-      const ratingText = st ? `★ ${st.avg} (${st.count})` : (p.rating ? `★ ${p.rating}` : '');
+      const ratingText = st ? `★ ${st.avg} (${st.count})` : '';
       const lines = [`📍 ${p.title || 'مكان في ديرتي'}${ratingText ? ` — ${ratingText}` : ''}`];
       if (p.description) lines.push(String(p.description).trim());
       if (p.best_time) lines.push(`🕒 أفضل وقت: ${p.best_time}`);
@@ -1756,7 +1756,7 @@
 
     const placeRating = (p) => {
       const st = ratingsByPlace[p.id];
-      return { avg: Number(st ? st.avg : p.rating) || 0, count: st?.count || 0 };
+      return { avg: Number(st?.avg) || 0, count: st?.count || 0 };
     };
     function sortPlaces(places) {
       if (sortMode === 'top') return [...places].sort((a, b) => placeRating(b).avg - placeRating(a).avg || placeRating(b).count - placeRating(a).count);
@@ -1787,7 +1787,7 @@
       const sharedBy = discoverer === 'مكتشف ديرتي' ? '' : discoverer;
       return {
         photo,
-        rating: `<span class="rating">★ ${st ? st.avg : (p.rating ?? '-')}${st ? ` (${st.count})` : ''}</span>`,
+        rating: `<span class="rating">${st ? `★ ${st.avg} (${st.count})` : 'جديد'}</span>`,
         tag: catName ? `<div class="badges-row"><span class="tag">${escapeHtml(catName)}</span></div>` : '',
         tagWithName: catName || sharedBy ? `<div class="badges-row">${catName ? `<span class="tag">${escapeHtml(catName)}</span>` : ''}${sharedBy ? `<span class="shared-by">بواسطة ${escapeHtml(sharedBy)}</span>` : ''}</div>` : '',
         stars: `
