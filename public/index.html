@@ -86,6 +86,13 @@
       --bg-glow-2: rgba(214, 205, 190, 0.09);
       --accent: #f3ece0;
     }
+    /* ترفيه وألعاب: بنفسجي */
+    body.theme-kids {
+      --bg: #150f20;
+      --bg-glow-1: rgba(168, 85, 247, 0.24);
+      --bg-glow-2: rgba(217, 70, 239, 0.12);
+      --accent: #c99bff;
+    }
     body.theme-heritage {
       --bg: #17130f;
       --bg-glow-1: rgba(217, 167, 96, 0.20);
@@ -572,6 +579,7 @@
     .dup-open { font-size: 14px; color: var(--accent); flex: none; }
     .dup-box .btn { width: 100%; min-height: 44px; font-size: 14px; }
     body.theme-shopping .tag, body.theme-shopping .rating, body.theme-shopping .btn.share { background: rgba(243, 236, 224, 0.12); border-color: rgba(243, 236, 224, 0.34); }
+    body.theme-kids .tag, body.theme-kids .rating, body.theme-kids .btn.share { background: rgba(201, 155, 255, 0.12); border-color: rgba(201, 155, 255, 0.34); }
     .admin-stats { font-size: 14px; }
     #adminStatsText { flex: 1; }
     .admin-stats .btn { min-height: 40px; font-size: 14px; }
@@ -1232,11 +1240,12 @@
     const escapeHtml = (s = '') => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
     function applyCategoryTheme(catId) {
-      document.body.classList.remove('theme-food', 'theme-resort', 'theme-nature', 'theme-heritage', 'theme-shopping');
+      document.body.classList.remove('theme-food', 'theme-resort', 'theme-nature', 'theme-heritage', 'theme-shopping', 'theme-kids');
       if (catId === 'all') return;
       const name = getCategoryName(catId);
       if (/مطاعم|كوفي|قهوة|أكل/i.test(name)) document.body.classList.add('theme-food');
       else if (/شاليه|منتجع|شاليهات|منتجعات/i.test(name)) document.body.classList.add('theme-resort');
+      else if (/ترفيه|ألعاب|العاب|أطفال|ملاهي/i.test(name)) document.body.classList.add('theme-kids');
       else if (/تسوق|أسواق|مجمعات|مولات/i.test(name)) document.body.classList.add('theme-shopping');
       else if (/طبيعة|بحر|واحات|نخيل|بر|منتزه/i.test(name)) document.body.classList.add('theme-nature');
       else if (/تراث|تاريخ|متحف|قصر/i.test(name)) document.body.classList.add('theme-heritage');
@@ -1591,6 +1600,7 @@
       'مطاعم وكوفيهات',
       'شاليهات ومنتجعات',
       'تسوق',
+      'ترفيه وألعاب',
       'طبيعة وبحر',
       'تراث وتاريخ'
     ];
@@ -1602,8 +1612,9 @@
       if (/مطاعم|كوفي|قهوة|أكل/i.test(n)) return 0;
       if (/شاليه|منتجع|شاليهات|منتجعات/i.test(n)) return 1;
       if (/تسوق|أسواق|مجمعات|مولات/i.test(n)) return 2;
-      if (/طبيعة|بحر|واحات/i.test(n)) return 3;
-      if (/تراث|تاريخ|متحف|قصر/i.test(n)) return 4;
+      if (/ترفيه|ألعاب|العاب|أطفال|ملاهي/i.test(n)) return 3;
+      if (/طبيعة|بحر|واحات/i.test(n)) return 4;
+      if (/تراث|تاريخ|متحف|قصر/i.test(n)) return 5;
       return 99;
     }
 
@@ -1613,8 +1624,9 @@
         0: '<path d="M4 9h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a2.5 2.5 0 0 1 0 5h-2M8 3v2M12 3v2"/>',
         1: '<path d="M3 11l9-7 9 7M6 9.5V20h12V9.5M10 20v-6h4v6"/>',
         2: '<path d="M5 8h14l1 13H4zM8.5 11V7a3.5 3.5 0 0 1 7 0v4"/>',
-        3: '<path d="M2 9c3-3 5-3 7 0s5 3 7 0 4-3 6-1M2 16c3-3 5-3 7 0s5 3 7 0 4-3 6-1"/>',
-        4: '<path d="M4 20V8l2-3 2 3 4-4 4 4 2-3 2 3v12zM10 20v-5a2 2 0 0 1 4 0v5"/>',
+        3: '<ellipse cx="12" cy="9" rx="5.5" ry="6.5"/><path d="M10.8 15.4L10 17.5h4l-.8-2.1M12 17.5c0 2-2 2-2 4M9.3 7.6A3 3 0 0 1 11.4 5.2"/>',
+        4: '<path d="M2 9c3-3 5-3 7 0s5 3 7 0 4-3 6-1M2 16c3-3 5-3 7 0s5 3 7 0 4-3 6-1"/>',
+        5: '<path d="M4 20V8l2-3 2 3 4-4 4 4 2-3 2 3v12zM10 20v-5a2 2 0 0 1 4 0v5"/>',
         99: '<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>'
       };
       const key = c.id === 'all' ? 'all' : getCategoryRank(c.name_ar);
