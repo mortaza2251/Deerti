@@ -580,6 +580,8 @@
     .member-name { min-width: 0; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
     .member-name small { display: block; font-size: 13px; font-weight: 400; color: #9aa0a6; margin-top: 2px; }
     .member-places { flex: none; font-size: 14px; color: #c3c8cf; }
+    .shared-by { min-width: 0; max-width: 60%; font-size: 13px; color: #9aa0a6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .member-new { display: inline-block; margin-inline-start: 8px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #4ade80; background: rgba(74, 222, 128, 0.14); vertical-align: 2px; }
     /* حركة خفيفة */
     .btn, .chip, .lucky-btn, .nav-item, .star-btn { transition: transform 0.12s ease; }
     .btn:active, .chip:active, .lucky-btn:active, .nav-item:active, .star-btn:active { transform: scale(0.95); }
@@ -1050,11 +1052,20 @@
         const members = await rpc('admin_profiles', { p_admin_token: adminToken });
         title.textContent = `المسجّلون: ${members.length}`;
         if (!members.length) { list.textContent = 'ما فيه أسماء مسجّلة للحين.'; return; }
-        const date = (d) => d ? new Date(d).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+        // الأحدث تسجيلاً أولاً، مع الوقت حتى يكون الترتيب واضحاً
+        members.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+        const date = (d) => {
+          if (!d) return '';
+          const day = new Date(d), locale = 'ar-SA-u-ca-gregory-nu-latn';
+          const time = day.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+          const daysAgo = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 86400000);
+          const label = daysAgo === 0 ? 'اليوم' : daysAgo === 1 ? 'أمس' : day.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
+          return `${label}، ${time}`;
+        };
         list.className = '';
-        list.innerHTML = members.map(m => `
+        list.innerHTML = members.map((m, i) => `
           <div class="member">
-            <div class="member-name">${escapeHtml(m.username || 'بدون اسم')}<small>${date(m.created_at)}</small></div>
+            <div class="member-name">${escapeHtml(m.username || 'بدون اسم')}${i === 0 ? '<span class="member-new">آخر مسجّل</span>' : ''}<small>${date(m.created_at)}</small></div>
             <div class="member-places">${m.places ? `الأماكن: ${Number(m.places)}` : 'ما أضاف مكان'}</div>
           </div>`).join('');
       } catch (err) {
@@ -1760,10 +1771,13 @@
         </div>
         ${imgs.length > 1 ? `<div class="gallery-dots">${imgs.map((_, idx) => `<button type="button" class="gallery-dot ${idx === 0 ? 'active' : ''}" data-idx="${idx}" aria-label="صورة ${idx + 1}"></button>`).join('')}</div>` : ''}`;
       const catName = p.tag_label || category;
+      const discoverer = String(p.discoverer_name || '').trim();
+      const sharedBy = discoverer === 'مكتشف ديرتي' ? '' : discoverer;
       return {
         photo,
         rating: `<span class="rating">★ ${st ? st.avg : (p.rating ?? '-')}${st ? ` (${st.count})` : ''}</span>`,
         tag: catName ? `<div class="badges-row"><span class="tag">${escapeHtml(catName)}</span></div>` : '',
+        tagWithName: catName || sharedBy ? `<div class="badges-row">${catName ? `<span class="tag">${escapeHtml(catName)}</span>` : ''}${sharedBy ? `<span class="shared-by">بواسطة ${escapeHtml(sharedBy)}</span>` : ''}</div>` : '',
         stars: `
           <div class="stars" data-place-id="${id}">${[1,2,3,4,5].map(n => `<button type="button" class="star-btn ${n <= myStar ? 'active' : ''}" data-star="${n}" aria-label="${n} من 5">★</button>`).join('')}</div>
           <span class="rating-hint">${myStar ? `تقييمك: ${myStar}/5` : 'قيّم المكان'}</span>`,
@@ -1826,7 +1840,7 @@
                 <h2 class="title"><button type="button" class="title-btn" data-id="${escapeHtml(p.id)}">${escapeHtml(p.title)}</button></h2>
                 ${part.rating}
               </div>
-              ${part.tag}
+              ${part.tagWithName}
               ${p.description ? `<p class="desc" data-id="${escapeHtml(p.id)}">${escapeHtml(p.description)}</p>` : ''}
               ${part.actions}
             </div>
