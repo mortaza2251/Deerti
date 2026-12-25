@@ -53,6 +53,8 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (request.mode === "navigate" && url.origin === self.location.origin) {
     event.respondWith(networkFirst(request, "/"));
+  } else if (url.origin === self.location.origin && url.pathname.startsWith("/places/")) {
+    event.respondWith(cachedImage(request.url).catch(() => fetch(request)));
   } else if (url.origin === self.location.origin) {
     event.respondWith(networkFirst(request, url.pathname));
   } else if (request.destination === "image" && url.pathname.includes("/storage/v1/object/public/Places/")) {
