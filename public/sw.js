@@ -61,3 +61,33 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(cachedImage(request.url).catch(() => fetch(request)));
   }
 });
+
+// إشعارات الأدمن
+self.addEventListener("push", (event) => {
+  let data = {};
+  try { data = event.data.json(); } catch {}
+  event.waitUntil(self.registration.showNotification(data.title || "ديرتي", {
+    body: data.body || "",
+    icon: "/icons/icon-192-v2.png",
+    tag: data.tag,
+    lang: "ar",
+    dir: "rtl",
+    data: { url: data.url || "/" }
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url || "/", self.location.origin).href;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      try {
+        await client.navigate(url);
+        await client.focus();
+        return;
+      } catch {}
+    }
+    await self.clients.openWindow(url);
+  })());
+});
