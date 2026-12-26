@@ -69,6 +69,7 @@ self.addEventListener("push", (event) => {
   event.waitUntil(self.registration.showNotification(data.title || "ديرتي", {
     body: data.body || "",
     icon: "/icons/icon-192-v2.png",
+    badge: "/icons/badge-192.png",
     tag: data.tag,
     lang: "ar",
     dir: "rtl",
