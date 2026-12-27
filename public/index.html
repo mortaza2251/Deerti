@@ -46,7 +46,7 @@
       left: 0;
       right: 0;
       height: 430px;
-      background-image: url('https://otkawiswthtypehwyvsu.supabase.co/storage/v1/object/public/Places/uploads/Ahsa.jpg');
+      background-image: url('/img/Ahsa.jpg');
       background-size: cover;
       background-position: center 12%;
       z-index: -1;
@@ -1411,6 +1411,16 @@
       history.replaceState(null, '', url.pathname + url.search);
     }
 
+    // الصور تنفتح من Cloudflare (/img)، واللي لسه ما انتقلت ترجع لحالها للأصل في Supabase
+    const UPLOADS_URL = `${SUPABASE_URL}/storage/v1/object/public/Places/uploads/`;
+    function photoUrl(url) {
+      const name = String(url || '').startsWith(UPLOADS_URL) ? String(url).slice(UPLOADS_URL.length) : '';
+      return /^[\w-]+\.(jpe?g|png|webp|gif|avif)$/i.test(name) ? `/img/${name}` : url;
+    }
+    document.addEventListener('error', (e) => {
+      const src = e.target?.tagName === 'IMG' ? e.target.getAttribute('src') || '' : '';
+      if (src.startsWith('/img/')) e.target.src = UPLOADS_URL + src.slice(5);
+    }, true);
     function getPlaceImages(p) {
       const list = Array.isArray(p.images) ? p.images.filter(Boolean) : [];
       if (list.length) return list;
@@ -1499,7 +1509,7 @@
       }
       grid.innerHTML = editableImages.map((url, idx) => `
         <div class="edit-thumb">
-          <img src="${escapeHtml(url)}" alt="صورة ${idx + 1}" />
+          <img src="${escapeHtml(photoUrl(url))}" alt="صورة ${idx + 1}" />
           <button type="button" class="edit-thumb-del" data-idx="${idx}" aria-label="حذف الصورة">×</button>
         </div>
       `).join('');
@@ -1525,7 +1535,7 @@
       lbIndex = Math.max(0, Math.min(lbImages.length - 1, lbIndex));
 
       titleEl.textContent = lbTitle;
-      img.src = lbImages[lbIndex];
+      img.src = photoUrl(lbImages[lbIndex]);
       img.alt = `${lbTitle} - صورة ${lbIndex + 1}`;
       counter.textContent = `${lbIndex + 1} / ${lbImages.length}`;
 
@@ -1875,7 +1885,7 @@
       openBtn.disabled = true;
       box.classList.add('lucky-rolling');
       frame.style.display = '';
-      if (url) photo.src = url; else photo.removeAttribute('src');
+      if (url) photo.src = photoUrl(url); else photo.removeAttribute('src');
       catEl.textContent = '';
       const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       let step = calm || pool.length === 1 ? 12 : 0;
@@ -2054,7 +2064,7 @@
       const photo = `
         <div class="gallery-wrap">
           ${imgs.length
-            ? `<div class="gallery" data-total="${imgs.length}">${imgs.map((url, idx) => `<img class="card-img" data-place-id="${id}" data-img-index="${idx}" ${idx ? 'data-src' : 'src'}="${escapeHtml(url)}" alt="${escapeHtml(p.title)}" loading="lazy" />`).join('')}</div>`
+            ? `<div class="gallery" data-total="${imgs.length}">${imgs.map((url, idx) => `<img class="card-img" data-place-id="${id}" data-img-index="${idx}" ${idx ? 'data-src' : 'src'}="${escapeHtml(photoUrl(url))}" alt="${escapeHtml(p.title)}" loading="lazy" />`).join('')}</div>`
             : `<div class="no-photo" data-id="${id}">${getCategoryIcon({ id: p.category_id, name_ar: category })}</div>`}
           ${statusPill}
           ${favBtn}
@@ -2442,7 +2452,7 @@
         ${similar.map(p => {
           const img = getPlaceImages(p)[0], category = getCategoryName(p.category_id);
           return `<button type="button" class="dup-item" data-id="${escapeHtml(p.id)}">
-            ${img ? `<img class="dup-thumb" src="${escapeHtml(img)}" alt="" />` : `<span class="dup-thumb">${getCategoryIcon({ id: p.category_id, name_ar: category })}</span>`}
+            ${img ? `<img class="dup-thumb" src="${escapeHtml(photoUrl(img))}" alt="" />` : `<span class="dup-thumb">${getCategoryIcon({ id: p.category_id, name_ar: category })}</span>`}
             <span class="dup-name">${escapeHtml(p.title)}<small>${escapeHtml(category)}</small></span>
             <span class="dup-open">افتحه</span>
           </button>`;

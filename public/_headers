@@ -1,0 +1,8 @@
+/img/*.jpg
+  Cache-Control: public, max-age=2592000
+/img/*.jpeg
+  Cache-Control: public, max-age=2592000
+/img/*.png
+  Cache-Control: public, max-age=2592000
+/img/*.webp
+  Cache-Control: public, max-age=2592000

@@ -1,0 +1,23 @@
+# كل ساعة: إذا انضاف مكان أو انحذف، يعيد النشر حتى تتحدث الصور على Cloudflare
+name: photos
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: photos
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - id: check
+        run: echo "state=$(node scripts/images.mjs check)" | tee -a "$GITHUB_OUTPUT"
+      - if: steps.check.outputs.state == 'changed' && github.ref == 'refs/heads/main'
+        run: |
+          # لو آخر نشر للصور قريب، ننتظر وما نكرر
+          if [ "$(git log -1 --format=%s)" = "Sync photos" ] && [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -lt 10000 ]; then exit 0; fi
+          git -c user.name=deerti-photos -c user.email=noreply@github.com commit --allow-empty -m "Sync photos"
+          git push
