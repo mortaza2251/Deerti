@@ -596,7 +596,12 @@
     .dup-box .btn { width: 100%; min-height: 44px; font-size: 14px; }
     body.theme-shopping .tag, body.theme-shopping .rating, body.theme-shopping .btn.share { background: rgba(243, 236, 224, 0.12); border-color: rgba(243, 236, 224, 0.34); }
     body.theme-kids .tag, body.theme-kids .rating, body.theme-kids .btn.share { background: rgba(201, 155, 255, 0.12); border-color: rgba(201, 155, 255, 0.34); }
-    .admin-stats { font-size: 14px; }
+    .admin-stats { font-size: 14px; background: rgba(14, 24, 20, 0.86); }
+    /* خلفية شفافة ورا الكلام حتى يبان فوق صورة اللوحة، بنفس شكل بقية الأزرار */
+    #brandTitle, .welcome-text { background: rgba(20, 23, 30, 0.74); border: 1px solid var(--border); }
+    #brandTitle { padding: 1px 16px 5px; border-radius: 999px; }
+    .welcome-text { padding: 5px 14px 7px; border-radius: 16px; }
+    .welcome-sub { color: #eef0f3; }
     #adminStatsText { flex: 1; }
     .admin-stats .btn { min-height: 40px; font-size: 14px; }
     .member { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--border); }
@@ -2105,20 +2110,18 @@
       on('.delete-place', el => deletePlace(el.dataset.id, el.dataset.title, el));
     }
 
-    function renderPlaces() {
-      const list = document.getElementById('placesList');
-      const places = sortPlaces(getVisiblePlaces(allPlaces).filter(p => isAdminMode || !isBlocked(placeAuthorKey(p))));
-      document.getElementById('listCount').textContent = `عدد الأماكن: ${places.length}`;
-      if (!places.length) {
-        list.className = 'status';
-        list.textContent = favoritesOnly && !favoriteIds.size
-          ? 'مفضلتك فاضية. اضغط القلب على أي مكان يعجبك وتلقاه هنا.'
-          : 'لا توجد أماكن مطابقة للبحث أو الفلتر الحالي.';
-      } else {
-        list.classList.remove('status', 'error');
-        list.innerHTML = places.map(p => {
-          const part = getPlaceParts(p);
-          return `<div class="card">
+    const LIST_STEP = 15;
+    let listPlaces = [], listShown = 0, listKey = '';
+    const listObserver = 'IntersectionObserver' in window
+      ? new IntersectionObserver((entries) => { if (entries.some(e => e.isIntersecting)) appendPlaces(LIST_STEP); }, { rootMargin: '1600px 0px' })
+      : null;
+    function appendPlaces(count) {
+      listObserver?.disconnect();
+      const list = document.getElementById('placesList'), box = document.createElement('div');
+      const next = listPlaces.slice(listShown, listObserver ? listShown + count : undefined);
+      box.innerHTML = next.map(p => {
+        const part = getPlaceParts(p);
+        return `<div class="card">
             ${part.photo}
             <div class="card-body">
               <div class="card-top">
@@ -2130,10 +2133,33 @@
               ${part.actions}
             </div>
           </div>`;
-        }).join('');
-        bindPlaceControls(list);
-        list.querySelectorAll('.card-img').forEach(el => { el.onclick = () => openPlace(el.dataset.placeId); });
-        list.querySelectorAll('.title-btn, .desc, .no-photo').forEach(el => { el.onclick = () => openPlace(el.dataset.id); });
+      }).join('');
+      bindPlaceControls(box);
+      box.querySelectorAll('.card-img').forEach(el => { el.onclick = () => openPlace(el.dataset.placeId); });
+      box.querySelectorAll('.title-btn, .desc, .no-photo').forEach(el => { el.onclick = () => openPlace(el.dataset.id); });
+      listShown += next.length;
+      list.append(...box.children);
+      if (listShown < listPlaces.length && list.lastElementChild) listObserver?.observe(list.lastElementChild);
+    }
+
+    function renderPlaces() {
+      const list = document.getElementById('placesList');
+      const places = sortPlaces(getVisiblePlaces(allPlaces).filter(p => isAdminMode || !isBlocked(placeAuthorKey(p))));
+      document.getElementById('listCount').textContent = `عدد الأماكن: ${places.length}`;
+      if (!places.length) {
+        listObserver?.disconnect();
+        list.className = 'status';
+        list.textContent = favoritesOnly && !favoriteIds.size
+          ? 'مفضلتك فاضية. اضغط القلب على أي مكان يعجبك وتلقاه هنا.'
+          : 'لا توجد أماكن مطابقة للبحث أو الفلتر الحالي.';
+      } else {
+        list.classList.remove('status', 'error');
+        // نعرض الأماكن على دفعات، والباقي ينضاف مع النزول
+        const key = [activeCategoryId, searchQuery, sortMode, favoritesOnly, onlyOpenNow].join('|');
+        const target = key === listKey ? Math.max(LIST_STEP, listShown) : LIST_STEP;
+        listKey = key; listShown = 0; listPlaces = places;
+        list.innerHTML = '';
+        appendPlaces(target);
       }
       renderPlacePage();
     }
