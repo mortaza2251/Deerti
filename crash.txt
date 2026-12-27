@@ -1,0 +1,4 @@
+--------- beginning of main
+12-27 00:56:12.935  2536  2536 D TWALauncherActivity: Using url from Manifest: https://deerti.jo0oker-10.workers.dev/
+12-27 00:56:13.716  2536  2536 D TwaLauncher: Storing delegation token for established TWA session (provider=com.android.chrome).
+12-27 00:56:15.249  2536  2536 D TwaLauncher: Launching Trusted Web Activity.
