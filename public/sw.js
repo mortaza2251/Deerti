@@ -1,7 +1,7 @@
 // ديرتي: يحفظ آخر نسخة من التطبيق والصور حتى يفتح بدون إنترنت
 const SHELL = "deerti-shell-v1";
 const IMAGES = "deerti-images-v1";
-const MAX_IMAGES = 80;
+const MAX_IMAGES = 250;
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
