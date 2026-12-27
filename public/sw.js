@@ -51,7 +51,7 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
-  if (request.mode === "navigate" && url.origin === self.location.origin) {
+  if (request.mode === "navigate" && url.origin === self.location.origin && url.pathname === "/") {
     event.respondWith(networkFirst(request, "/"));
   } else if (url.origin === self.location.origin && url.pathname.startsWith("/places/")) {
     event.respondWith(cachedImage(request.url).catch(() => fetch(request)));

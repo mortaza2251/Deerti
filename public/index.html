@@ -446,6 +446,19 @@
     .gallery-dot.active { width: 20px; background-color: var(--accent); }
     .comment-author { font-size: 14px; }
     .comment-body { font-size: 15px; }
+    #termsModal, #reportModal { z-index: 10010; }
+    .safety-row { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 14px; }
+    .comment-item .safety-row { margin-top: 4px; gap: 0 16px; }
+    .link-btn { background: none; border: 0; color: #9ca3af; font: inherit; font-size: 13px; min-height: 40px; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+    .link-btn.danger-text { color: #f87171; }
+    .reason-list { display: grid; gap: 8px; margin: 12px 0; }
+    .reason-list label { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 14px; border: 1px solid var(--border); border-radius: 12px; font-size: 15px; cursor: pointer; }
+    .reason-list label:has(input:checked) { border-color: var(--accent); }
+    .terms-points { margin: 10px 0 14px; padding-inline-start: 20px; font-size: 15px; line-height: 1.9; color: #e5e7eb; }
+    .report-card { border: 1px solid var(--border); border-radius: 14px; padding: 12px; margin-bottom: 10px; font-size: 14px; line-height: 1.7; }
+    .report-card .card-actions { margin-top: 8px; }
+    .profile-links { border-top: 1px solid var(--border); margin-top: 14px; padding-top: 6px; display: flex; flex-wrap: wrap; gap: 0 18px; }
+    .blocked-row { display: flex; justify-content: space-between; align-items: center; font-size: 14px; min-height: 44px; }
     .msg-ok, .msg-err { font-size: 14px; }
     #profileModal { z-index: 60; }
     .modal { background: #181b22; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
@@ -662,6 +675,7 @@
       <span id="adminStatsText">الزوار: ... · المسجّلون: ...</span>
       <button id="membersBtn" class="btn sm" type="button">الأسماء</button>
       <button id="refreshStatsBtn" class="btn sm" type="button">تحديث</button>
+      <button id="reportsBtn" class="btn sm" type="button" style="flex: 1 0 100%">البلاغات</button>
       <button id="pushBtn" class="btn sm" type="button" style="flex: 1 0 100%">🔔 فعّل الإشعارات</button>
     </div>
 
@@ -748,6 +762,56 @@
         <div id="profileMsg"></div>
       </form>
       <button id="profileInstallBtn" class="btn" type="button">ثبّت ديرتي على جوالك</button>
+      <div id="blockedList"></div>
+      <div class="profile-links">
+        <a class="link-btn" style="line-height:40px" href="/terms" target="_blank" rel="noopener">شروط الاستخدام</a>
+        <a class="link-btn" style="line-height:40px" href="/privacy" target="_blank" rel="noopener">الخصوصية</a>
+        <button id="deleteMyDataBtn" class="link-btn danger-text" type="button">حذف حسابي وبياناتي</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="termsModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 class="modal-title">قبل ما تشارك</h3>
+        <button id="closeTermsBtn" class="btn" type="button">رجوع</button>
+      </div>
+      <ul class="terms-points">
+        <li>انشر معلومات صحيحة وصور لك أو معك إذن فيها.</li>
+        <li>ممنوع الإساءة، والمحتوى غير اللائق، والإعلانات المضللة، ونشر خصوصيات الناس.</li>
+        <li>المخالف ينحذف، وصاحبه ينحظر من النشر.</li>
+      </ul>
+      <button id="acceptTermsBtn" class="btn primary" type="button" style="width:100%;">أوافق على الشروط</button>
+      <div class="profile-links" style="border:0;margin-top:4px">
+        <a class="link-btn" style="line-height:40px" href="/terms" target="_blank" rel="noopener">اقرأ شروط الاستخدام كاملة</a>
+        <a class="link-btn" style="line-height:40px" href="/privacy" target="_blank" rel="noopener">الخصوصية</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="reportModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="reportTitle" class="modal-title">إبلاغ</h3>
+        <button id="closeReportBtn" class="btn" type="button">إلغاء</button>
+      </div>
+      <form id="reportForm">
+        <div id="reportReasons" class="reason-list"></div>
+        <textarea id="reportNoteInput" class="field" rows="2" maxlength="500" placeholder="تفاصيل أكثر (اختياري)"></textarea>
+        <button id="submitReportBtn" class="btn primary" type="submit" style="width:100%;">إرسال البلاغ</button>
+        <div id="reportMsg"></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="reportsModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="reportsTitle" class="modal-title">البلاغات</h3>
+        <button id="closeReportsBtn" class="btn" type="button">إغلاق</button>
+      </div>
+      <div id="reportsList"></div>
     </div>
   </div>
 
@@ -970,7 +1034,12 @@
       bad_title: 'اكتب اسم مكان واضح (من حرفين إلى 80 حرفاً).',
       bad_url: 'رابط الخريطة لازم يبدأ بـ https',
       bad_images: 'فيه صورة رابطها غير سليم.',
-      bad_rating: 'التقييم غير صحيح.'
+      bad_rating: 'التقييم غير صحيح.',
+      banned: 'تم إيقافك عن النشر في ديرتي بسبب مخالفة الشروط.',
+      too_many: 'وصلت الحد اليومي للبلاغات، جرّب بكرة.',
+      no_owner: 'ما نعرف صاحب هذي المشاركة، تقدر تخفيها بس.',
+      self_ban: 'هذي المشاركة لك، ما تقدر تحظر نفسك.',
+      too_many_places: 'حسابك فيه أماكن كثيرة، تواصل معنا عشان نحذفه لك.'
     };
     const OFFLINE_MESSAGE = 'الاتصال ضعيف أو مقطوع. تأكد من النت وحاول مرة ثانية.';
     // يعيد المحاولة تلقائياً إذا انقطع الاتصال، ويوقف المحاولة المعلّقة
@@ -1034,6 +1103,7 @@
         const stats = await rpc('admin_stats', { p_admin_token: adminToken });
         textEl.textContent = `الزوار: ${stats.visits} · المسجّلون: ${stats.profiles}`;
         refreshPushButton();
+        rpc('admin_reports', { p_admin_token: adminToken }).then(({ reports }) => { document.getElementById('reportsBtn').textContent = reports.length ? `⚠️ البلاغات (${reports.length})` : 'البلاغات'; }).catch(() => {});
       } catch (err) {
         if (err?.message === SERVER_MESSAGES.not_allowed) {
           setAdminToken('');
@@ -1239,6 +1309,7 @@
     function openProfileModal() {
       document.getElementById('profileNameInput').value = getSavedUsername();
       document.getElementById('profileMsg').textContent = '';
+      renderBlockedList();
       document.getElementById('profileModal').classList.add('open');
     }
     function closeProfileModal() {
@@ -1273,7 +1344,7 @@
       msg.textContent = 'تم مسح الاسم المحفوظ.';
     };
 
-    let allPlaces = [], allCategories = [], ratingsByPlace = {}, commentsCountByPlace = {};
+    let allPlaces = [], allCategories = [], ratingsByPlace = {}, commentsCountByPlace = {}, placeAuthors = {};
     let activeCityId = null, activeCategoryId = 'all', onlyOpenNow = false, searchQuery = '', currentPlaceId = null, editingPlaceId = null;
     let editableImages = [];
     let openPlaceId = null;
@@ -1528,6 +1599,11 @@
 
     async function loadMyPlaces() {
       try { myPlaceIds = new Set((await rpc('my_places', { p_owner_token: ownerToken })).map(String)); } catch { myPlaceIds = new Set(); }
+    }
+
+    // أصحاب المشاركات برموز مجهولة، يستخدمها حظر المستخدم
+    async function loadAuthors() {
+      try { placeAuthors = await rpc('content_authors', {}) || {}; } catch { placeAuthors = {}; }
     }
 
     async function loadCommentsCounts() {
@@ -1809,6 +1885,134 @@
       const st = ratingsByPlace[p.id];
       return { avg: Number(st?.avg) || 0, count: st?.count || 0 };
     };
+    // ===== الإبلاغ والحظر =====
+    const REPORT_REASONS = {
+      place: ['معلومات غير صحيحة', 'المكان مغلق نهائياً', 'محتوى مسيء أو غير لائق', 'صورة بدون إذن صاحبها', 'إعلان مضلل أو احتيال', 'ينتهك الخصوصية', 'سبب آخر'],
+      comment: ['إساءة أو تنمّر', 'محتوى غير لائق', 'إعلان مزعج', 'ينتهك الخصوصية', 'سبب آخر']
+    };
+    const DEFAULT_NAMES = ['', 'زائر ديرتي', 'مكتشف ديرتي'];
+    let myAuthorId = '';
+    crypto.subtle?.digest('SHA-256', new TextEncoder().encode(ownerToken))
+      .then(b => { myAuthorId = Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('').slice(0, 20); }).catch(() => {});
+    let blockedUsers = {};
+    try { blockedUsers = JSON.parse(localStorage.getItem('deerti_blocked') || '{}') || {}; } catch {}
+    const isBlocked = (key) => Boolean(key && Object.hasOwn(blockedUsers, key));
+    // المشاركات القديمة ما لها رمز صاحب، فنعتمد على الاسم إذا كان اسماً حقيقياً
+    function authorKey(id, name) {
+      const n = String(name || '').trim();
+      return id || (DEFAULT_NAMES.includes(n) ? '' : `n:${n}`);
+    }
+    const placeAuthorKey = (p) => authorKey(placeAuthors[p.id], p.discoverer_name);
+    function saveBlocked() { try { localStorage.setItem('deerti_blocked', JSON.stringify(blockedUsers)); } catch {} }
+    function blockUser(key, name) {
+      const label = DEFAULT_NAMES.includes(String(name || '').trim()) ? 'هذا المستخدم' : `«${String(name).trim()}»`;
+      if (!key || !confirm(`تبي تحظر ${label}؟\nما راح تشوف أماكنه ولا تعليقاته على هذا الجهاز. تقدر تلغي الحظر من صفحة اسمك.`)) return false;
+      blockedUsers[key] = label;
+      saveBlocked();
+      showToast('تم الحظر، وما راح تشوف مشاركاته.', true);
+      return true;
+    }
+    function renderBlockedList() {
+      const keys = Object.keys(blockedUsers), box = document.getElementById('blockedList');
+      box.innerHTML = keys.length ? `<div class="field-label" style="margin-top:14px">المحظورون عندك</div>${keys.map((k, i) => `<div class="blocked-row"><span>${escapeHtml(blockedUsers[k])}</span><button class="btn sm" data-i="${i}" type="button">إلغاء الحظر</button></div>`).join('')}` : '';
+      box.querySelectorAll('button').forEach(b => { b.onclick = () => { delete blockedUsers[keys[b.dataset.i]]; saveBlocked(); renderBlockedList(); if (appReady) renderPlaces(); }; });
+    }
+
+    let reportTarget = null;
+    function openReport(kind, id, label) {
+      reportTarget = { kind, id };
+      document.getElementById('reportForm').reset();
+      document.getElementById('reportMsg').textContent = '';
+      document.getElementById('reportTitle').textContent = kind === 'place' ? `إبلاغ عن: ${label}` : 'إبلاغ عن تعليق';
+      document.getElementById('reportReasons').innerHTML = REPORT_REASONS[kind].map(t => `<label><input type="radio" name="reason" value="${t}" required /><span>${t}</span></label>`).join('');
+      document.getElementById('reportModal').classList.add('open');
+    }
+    document.getElementById('closeReportBtn').onclick = () => document.getElementById('reportModal').classList.remove('open');
+    document.getElementById('reportForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('submitReportBtn'), msg = document.getElementById('reportMsg');
+      btn.disabled = true; msg.textContent = '';
+      try {
+        await rpc('report_content', { p_kind: reportTarget.kind, p_target: reportTarget.id, p_reason: e.target.elements.reason.value, p_note: document.getElementById('reportNoteInput').value, p_reporter: ownerToken });
+        document.getElementById('reportModal').classList.remove('open');
+        showToast('وصلنا بلاغك وبنراجعه. شكراً لك.', true);
+      } catch (err) { msg.className = 'msg-err'; msg.textContent = `تعذر إرسال البلاغ: ${err.message}`; } finally { btn.disabled = false; }
+    };
+
+    // ===== الموافقة على الشروط قبل أول مشاركة =====
+    let termsNext = null;
+    function acceptTermsFirst(next) {
+      try { if (localStorage.getItem('deerti_terms_v1')) return next(); } catch {}
+      termsNext = next;
+      document.getElementById('termsModal').classList.add('open');
+    }
+    document.getElementById('closeTermsBtn').onclick = () => { termsNext = null; document.getElementById('termsModal').classList.remove('open'); };
+    document.getElementById('acceptTermsBtn').onclick = () => {
+      try { localStorage.setItem('deerti_terms_v1', new Date().toISOString()); } catch {}
+      document.getElementById('termsModal').classList.remove('open');
+      const next = termsNext; termsNext = null;
+      next?.();
+    };
+
+    document.getElementById('deleteMyDataBtn').onclick = async (e) => {
+      if (!confirm('بنحذف نهائياً: اسمك، والأماكن اللي أضفتها وصورها، وتعليقاتك وتقييماتك من هذا الجهاز. ما تقدر ترجعها. متأكد؟')) return;
+      if ((prompt('للتأكيد اكتب كلمة: حذف') || '').trim() !== 'حذف') return;
+      e.target.disabled = true;
+      try {
+        await rpc('delete_my_data', { p_owner_token: ownerToken, p_voter_key: voterKey });
+        // المفتاح ما ننشئ بداله إلا عند الفتح من جديد
+        try { Object.keys(localStorage).filter(k => k.startsWith('deerti_')).forEach(k => localStorage.removeItem(k)); } catch {}
+        alert('تم حذف بياناتك من ديرتي.');
+        location.href = '/';
+      } catch (err) { alert(`تعذر الحذف: ${err.message}`); e.target.disabled = false; }
+    };
+
+    // ===== بلاغات الأدمن =====
+    async function loadReports() {
+      const list = document.getElementById('reportsList'), title = document.getElementById('reportsTitle');
+      list.className = 'status'; list.textContent = 'جاري تحميل البلاغات...';
+      try {
+        const { reports, banned } = await rpc('admin_reports', { p_admin_token: adminToken });
+        title.textContent = `البلاغات: ${reports.length}`;
+        document.getElementById('reportsBtn').textContent = reports.length ? `⚠️ البلاغات (${reports.length})` : 'البلاغات';
+        list.className = '';
+        list.innerHTML = (reports.length ? reports.map((x, i) => `
+          <div class="report-card">
+            <b>${x.kind === 'place' ? 'مكان' : 'تعليق على'}: ${escapeHtml(x.place_title || '')}</b>
+            ${x.comment ? `<div>«${escapeHtml(x.comment)}»</div>` : ''}
+            <div>بواسطة: ${escapeHtml(x.author || 'غير معروف')} · عدد البلاغات: ${Number(x.count)}</div>
+            <div>السبب: ${escapeHtml(x.reasons.join('، '))}</div>
+            ${x.notes ? `<div>ملاحظات: ${escapeHtml(x.notes.join(' / '))}</div>` : ''}
+            <div class="card-actions">
+              <button class="btn sm" data-i="${i}" data-act="open" type="button">فتح المكان</button>
+              <button class="btn sm" data-i="${i}" data-act="dismiss" type="button">سليم، تجاهل</button>
+              <button class="btn sm danger" data-i="${i}" data-act="hide" type="button">إخفاء</button>
+              ${x.can_ban ? `<button class="btn sm danger" data-i="${i}" data-act="ban" type="button">إخفاء وحظر صاحبه</button>` : ''}
+            </div>
+          </div>`).join('') : '<div class="status">ما فيه بلاغات 👌</div>')
+          + (banned.length ? `<div class="field-label" style="margin-top:14px">المحظورون من النشر</div>${banned.map((b, i) => `<div class="blocked-row"><span>${escapeHtml(b.name || 'بدون اسم')}</span><button class="btn sm" data-ban="${i}" type="button">إلغاء الحظر</button></div>`).join('')}` : '');
+        list.querySelectorAll('[data-ban]').forEach(b => { b.onclick = async () => {
+          b.disabled = true;
+          try { await rpc('admin_unban', { p_admin_token: adminToken, p_author: banned[b.dataset.ban].id }); await loadReports(); } catch (err) { alert(err.message); b.disabled = false; }
+        }; });
+        list.querySelectorAll('[data-act]').forEach(b => { b.onclick = async () => {
+          const x = reports[b.dataset.i], act = b.dataset.act;
+          if (act === 'open') { document.getElementById('reportsModal').classList.remove('open'); openPlace(x.place_id); return; }
+          if (act !== 'dismiss' && !confirm(act === 'ban' ? 'بينخفي عن الناس، وصاحبه ما يقدر ينشر بعد كذا. متأكد؟' : 'بينخفي عن كل الناس. متأكد؟')) return;
+          b.disabled = true;
+          try {
+            await rpc('admin_resolve', { p_admin_token: adminToken, p_target: x.target_id, p_action: act, p_owner_token: ownerToken });
+            if (act !== 'dismiss' && x.kind === 'place') allPlaces = allPlaces.filter(p => String(p.id) !== String(x.target_id));
+            if (act !== 'dismiss' && x.kind === 'comment') await loadCommentsCounts();
+            renderPlaces();
+            await loadReports();
+          } catch (err) { alert(err.message); b.disabled = false; }
+        }; });
+      } catch (err) { list.className = 'msg-err'; list.textContent = `تعذر تحميل البلاغات: ${err.message}`; }
+    }
+    document.getElementById('reportsBtn').onclick = () => { document.getElementById('reportsModal').classList.add('open'); loadReports(); };
+    document.getElementById('closeReportsBtn').onclick = () => document.getElementById('reportsModal').classList.remove('open');
+
     function sortPlaces(places) {
       if (sortMode === 'top') return [...places].sort((a, b) => placeRating(b).avg - placeRating(a).avg || placeRating(b).count - placeRating(a).count);
       if (sortMode === 'name') return [...places].sort((a, b) => String(a.title || '').localeCompare(String(b.title || ''), 'ar'));
@@ -1885,7 +2089,7 @@
 
     function renderPlaces() {
       const list = document.getElementById('placesList');
-      const places = sortPlaces(getVisiblePlaces(allPlaces));
+      const places = sortPlaces(getVisiblePlaces(allPlaces).filter(p => isAdminMode || !isBlocked(placeAuthorKey(p))));
       document.getElementById('listCount').textContent = `عدد الأماكن: ${places.length}`;
       if (!places.length) {
         list.className = 'status';
@@ -1941,9 +2145,15 @@
             </dl>
             <div class="page-rate">${part.stars}</div>
             ${part.actions}
+            ${myPlaceIds.has(String(p.id)) ? '' : `<div class="safety-row">
+              <button id="reportPlaceBtn" class="link-btn" type="button">إبلاغ عن المكان</button>
+              ${placeAuthorKey(p) ? '<button id="blockAuthorBtn" class="link-btn" type="button">حظر صاحب المشاركة</button>' : ''}
+            </div>`}
           </div>
         </div>`;
       bindPlaceControls(page);
+      page.querySelector('#reportPlaceBtn')?.addEventListener('click', () => openReport('place', p.id, p.title));
+      page.querySelector('#blockAuthorBtn')?.addEventListener('click', () => { if (blockUser(placeAuthorKey(p), p.discoverer_name)) { closePlace(); renderPlaces(); } });
       if (slide) page.querySelector('.gallery')?.scrollTo({ left: slide });
       page.querySelectorAll('.card-img').forEach(el => { el.onclick = () => openLightbox(el.dataset.placeId, Number(el.dataset.imgIndex || 0)); });
       document.getElementById('closePlaceBtn').onclick = closePlace;
@@ -2006,9 +2216,36 @@
     async function loadComments(placeId) {
       const box = document.getElementById('commentsList'); box.className = 'status'; box.textContent = 'جاري تحميل التعليقات...';
       try {
-        const rows = await fetchTable(`place_comments?place_id=eq.${encodeURIComponent(placeId)}&status=eq.approved&order=created_at.desc`);
+        const [all, authors] = await Promise.all([
+          fetchTable(`place_comments?place_id=eq.${encodeURIComponent(placeId)}&status=eq.approved&order=created_at.desc`),
+          rpc('content_authors', { p_place_id: placeId }).catch(() => ({})),
+        ]);
+        if (currentPlaceId !== placeId) return;
+        const keyOf = (c) => authorKey(authors?.[c.id], c.author_name);
+        const rows = all.filter(c => isAdminMode || !isBlocked(keyOf(c)));
         if (!rows.length) { box.textContent = 'لا توجد تعليقات بعد. كن أول من يعلق!'; return; }
-        box.className = ''; box.innerHTML = rows.map(c => `<div class="comment-item"><div class="comment-author">${escapeHtml(c.author_name || 'زائر ديرتي')}</div><p class="comment-body">${escapeHtml(c.body)}</p></div>`).join('');
+        box.className = '';
+        box.innerHTML = rows.map((c, i) => {
+          const mine = Boolean(myAuthorId && authors?.[c.id] === myAuthorId);
+          return `<div class="comment-item"><div class="comment-author">${escapeHtml(c.author_name || 'زائر ديرتي')}</div><p class="comment-body">${escapeHtml(c.body)}</p>
+            <div class="safety-row">
+              ${mine ? '' : `<button class="link-btn" data-act="report" data-i="${i}" type="button">إبلاغ</button>`}
+              ${!mine && keyOf(c) ? `<button class="link-btn" data-act="block" data-i="${i}" type="button">حظر</button>` : ''}
+              ${mine || isAdminMode ? `<button class="link-btn danger-text" data-act="delete" data-i="${i}" type="button">حذف</button>` : ''}
+            </div></div>`;
+        }).join('');
+        box.querySelectorAll('[data-act]').forEach(b => { b.onclick = async () => {
+          const c = rows[b.dataset.i];
+          if (b.dataset.act === 'report') return openReport('comment', c.id);
+          if (b.dataset.act === 'block') { if (blockUser(keyOf(c), c.author_name)) { renderPlaces(); loadComments(placeId); } return; }
+          if (!confirm('تبي تحذف هذا التعليق؟')) return;
+          b.disabled = true;
+          try {
+            if (!await rpc('delete_comment', { p_comment_id: c.id, p_owner_token: ownerToken, p_admin_token: adminToken })) throw new Error('ما تقدر تحذف إلا تعليقك.');
+            commentsCountByPlace[placeId] = Math.max(0, (commentsCountByPlace[placeId] || 1) - 1);
+            renderPlaces(); loadComments(placeId);
+          } catch (err) { alert(`تعذر الحذف: ${err.message}`); b.disabled = false; }
+        }; });
       } catch (err) { box.className = 'msg-err'; box.textContent = `تعذر تحميل التعليقات: ${err.message}`; }
     }
 
@@ -2030,14 +2267,17 @@
       const body = document.getElementById('bodyInput').value.trim();
       const msg = document.getElementById('commentMsg'), btn = document.getElementById('submitCommentBtn');
       if (body.length < 2) { msg.className = 'msg-err'; msg.textContent = 'اكتب تعليقاً أطول شوي.'; return; }
+      let accepted = false;
+      acceptTermsFirst(() => { accepted = true; });
+      if (!accepted) { termsNext = () => document.getElementById('commentForm').requestSubmit(); return; }
       if (!document.getElementById('authorInput').value.trim() && !getSavedUsername() && !hasSeenProfilePrompt()) {
         askNameFirst(() => document.getElementById('commentForm').requestSubmit());
         return;
       }
       btn.disabled = true; msg.textContent = '';
       try {
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/place_comments`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify({ place_id: currentPlaceId, author_name: author, body, status: 'approved' }) });
-        if (!res.ok) throw new Error(`HTTP ${res.status} - ${await res.text()}`);
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/place_comments`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify({ place_id: currentPlaceId, author_name: author, body, status: 'approved', owner_token: ownerToken }) });
+        if (!res.ok) { const t = await res.text(); throw new Error(t.includes('"banned"') ? SERVER_MESSAGES.banned : `HTTP ${res.status} - ${t}`); }
         document.getElementById('commentForm').reset();
         const saved = getSavedUsername();
         if (saved) document.getElementById('authorInput').value = saved;
@@ -2126,13 +2366,13 @@
       return urls;
     }
 
-    document.getElementById('openAddPlaceBtn').onclick = () => askNameFirst(() => {
+    document.getElementById('openAddPlaceBtn').onclick = () => acceptTermsFirst(() => askNameFirst(() => {
       document.getElementById('addPlaceMsg').textContent = '';
       document.getElementById('addPlaceForm').reset();
       const saved = getSavedUsername();
       if (saved) document.getElementById('placeDiscovererInput').value = saved;
       document.getElementById('addPlaceModal').classList.add('open');
-    });
+    }));
     let confirmedDifferent = new Set();
     let pendingPlaceId = null; // نفس الرقم عند إعادة المحاولة حتى لا يتكرر المكان
     function renderDuplicates(focusBox = false) {
@@ -2209,7 +2449,7 @@
         if (activeCityId) payload.city_id = activeCityId;
         const res = await fetchWithRetry(() => [`${SUPABASE_URL}/rest/v1/places`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify(payload) }], { timeoutMs: 20000 });
         // 409: المحاولة السابقة نجحت لكن الرد ما وصل، فالمكان محفوظ أصلاً
-        if (!res.ok && res.status !== 409) throw new Error(`HTTP ${res.status} - ${await res.text()}`);
+        if (!res.ok && res.status !== 409) { const t = await res.text(); throw new Error(t.includes('"banned"') ? SERVER_MESSAGES.banned : `HTTP ${res.status} - ${t}`); }
         const created = res.ok ? await res.json() : await fetchTable(`places?id=eq.${payload.id}`);
         if (created?.[0]?.id) myPlaceIds.add(String(created[0].id));
         allPlaces = Array.isArray(created) && created[0] ? [created[0], ...allPlaces] : await fetchTable('places?status=eq.approved&order=created_at.desc');
@@ -2289,6 +2529,9 @@
       ['luckyModal', 'closeLuckyBtn'],
       ['membersModal', 'closeMembersBtn'],
       ['installModal', 'closeInstallBtn'],
+      ['termsModal', 'closeTermsBtn'],
+      ['reportsModal', 'closeReportsBtn'],
+      ['reportModal', 'closeReportBtn', 'reportNoteInput'],
       ['commentsModal', 'closeModalBtn', 'bodyInput'],
       ['addPlaceModal', 'closeAddPlaceBtn', 'submitPlaceBtn', true],
       ['editPlaceModal', 'closeEditPlaceBtn', 'submitEditPlaceBtn', true],
@@ -2347,7 +2590,7 @@
           ratingsByPlace = data.ratings || {};
           commentsCountByPlace = data.comments || {};
         } else {
-          await Promise.all([loadRatings(), loadCommentsCounts(), loadMyPlaces()]);
+          await Promise.all([loadRatings(), loadCommentsCounts(), loadMyPlaces(), loadAuthors()]);
           try { localStorage.setItem('deerti_snapshot', JSON.stringify({ ...data, ratings: ratingsByPlace, comments: commentsCountByPlace })); } catch {}
         }
         appReady = true;
