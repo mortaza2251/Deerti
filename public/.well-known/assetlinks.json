@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.deerti.app",
+      "sha256_cert_fingerprints": [
+        "38:B6:B1:F9:BA:03:3E:EC:C0:C4:C0:BC:70:15:A6:00:C0:53:35:AF:0E:2E:EE:C0:FD:31:EF:C0:5E:7C:34:4E"
+      ]
+    }
+  }
+]
