@@ -1,0 +1,29 @@
+name: Android build
+on:
+  push:
+    branches: [android]
+    paths: ['android/**', '.github/workflows/android.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.11.1' }
+      - name: Build
+        working-directory: android
+        run: gradle --no-daemon bundleRelease assembleRelease 2>&1 | tee ../build.log; exit ${PIPESTATUS[0]}
+      # الناتج بدون توقيع؛ مفتاح التوقيع ما ينحفظ هنا أبداً
+      - name: Save unsigned output as a tag
+        if: always()
+        run: |
+          mkdir /tmp/out && tail -c 60000 build.log > /tmp/out/build.log
+          cp android/app/build/outputs/bundle/release/*.aab android/app/build/outputs/apk/release/*.apk /tmp/out/ || true
+          cp "$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)lib/apksigner.jar" /tmp/out/ || true
+          cd /tmp/out && git init -q && git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Android build $GITHUB_SHA"
+          git push -q "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" "HEAD:refs/tags/android-out-$GITHUB_RUN_NUMBER"
