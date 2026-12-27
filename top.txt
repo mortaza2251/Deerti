@@ -1,0 +1,4 @@
+    topResumedActivity=ActivityRecord{5145029 u0 com.android.chrome/org.chromium.chrome.browser.customtabs.TranslucentCustomTabActivity t8}
+  ResumedActivity: ActivityRecord{5145029 u0 com.android.chrome/org.chromium.chrome.browser.customtabs.TranslucentCustomTabActivity t8}
+    versionName=113.0.5672.136
+    versionName=113.0.5672.136
