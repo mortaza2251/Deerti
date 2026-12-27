@@ -448,6 +448,8 @@
     .comment-author { font-size: 14px; }
     .comment-body { font-size: 15px; }
     #termsModal, #reportModal { z-index: 10010; }
+    .notify-btn { width: 100%; margin-top: 12px; }
+    .notify-btn[hidden] { display: none; }
     .safety-row { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 14px; }
     .comment-item .safety-row { margin-top: 4px; gap: 0 16px; }
     .link-btn { background: none; border: 0; color: #9ca3af; font: inherit; font-size: 13px; min-height: 40px; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
@@ -763,6 +765,7 @@
         <div id="profileMsg"></div>
       </form>
       <button id="profileInstallBtn" class="btn" type="button">ثبّت ديرتي على جوالك</button>
+      <button id="ownerPushBtn" class="btn notify-btn" type="button" data-owner-push hidden></button>
       <div id="blockedList"></div>
       <div class="profile-links">
         <a class="link-btn" style="line-height:40px" href="/terms" target="_blank" rel="noopener">شروط الاستخدام</a>
@@ -940,6 +943,7 @@
 
         <button id="submitPlaceBtn" class="btn primary" type="submit" style="width:100%;">نشر المكان فوراً</button>
         <div id="addPlaceMsg"></div>
+        <button id="addPlacePushBtn" class="btn notify-btn" type="button" data-owner-push hidden></button>
       </form>
     </div>
   </div>
@@ -1120,7 +1124,7 @@
 
     document.getElementById('refreshStatsBtn').onclick = loadAdminStats;
 
-    // إشعارات الأدمن: توصل على هذا الجوال كل ما أحد ينشر مكان
+    // الإشعارات: الأدمن مع كل مكان جديد، وصاحب المكان إذا أحد علّق عليه أو قيّمه
     const pushBtn = document.getElementById('pushBtn');
     let pushOn = false;
     const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -1132,18 +1136,26 @@
     function showPushState(on) {
       pushOn = on;
       pushBtn.textContent = on ? '🔔 الإشعارات شغالة (اضغط للإيقاف)' : '🔔 فعّل الإشعارات';
+      document.querySelectorAll('[data-owner-push]').forEach((btn) => {
+        btn.hidden = !myPlaceIds.size || (on && btn.id !== 'ownerPushBtn') || (btn.id === 'addPlacePushBtn' && document.getElementById('addPlaceMsg').className !== 'msg-ok');
+        btn.textContent = on ? '🔔 إشعارات أماكنك شغالة (اضغط للإيقاف)' : '🔔 نبّهني إذا أحد علّق أو قيّم مكاني';
+      });
     }
     async function refreshPushButton() {
-      if (!isAdminMode || !pushSupported()) return;
+      showPushState(pushOn);
+      if ((!isAdminMode && !myPlaceIds.size) || !pushSupported()) return;
       try {
         const sub = Notification.permission === 'granted' ? await currentPush() : null;
         if (sub) await savePush(sub, false);
         showPushState(Boolean(sub));
       } catch (err) { console.warn('push state', err); }
     }
-    pushBtn.onclick = async () => {
-      if (!pushSupported()) { showToast('هذا المتصفح ما يدعم الإشعارات. افتح ديرتي من الأيقونة المثبتة على جوالك.'); return; }
-      pushBtn.disabled = true;
+    async function togglePush(btn) {
+      if (!pushSupported()) {
+        showToast(isIos && !isInstalled() ? 'في الآيفون لازم تثبّت ديرتي أول: من زر المشاركة اختر «إضافة إلى الشاشة الرئيسية»، وبعدها فعّل الإشعارات من الأيقونة.' : 'هذا المتصفح ما يدعم الإشعارات. افتح ديرتي من الأيقونة المثبتة على جوالك.');
+        return;
+      }
+      btn.disabled = true;
       try {
         if (pushOn) {
           const sub = await currentPush();
@@ -1166,8 +1178,12 @@
         showToast('تم التفعيل، بيوصلك إشعار تجربة الحين.', true);
       } catch (err) {
         showToast(`تعذر تفعيل الإشعارات: ${err?.message || 'حاول مرة ثانية'}`);
-      } finally { pushBtn.disabled = false; }
-    };
+      } finally { btn.disabled = false; }
+    }
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest?.('#pushBtn, [data-owner-push]');
+      if (btn) togglePush(btn);
+    });
     document.getElementById('closeMembersBtn').onclick = () => {
       document.getElementById('membersModal').classList.remove('open');
       document.getElementById('membersList').innerHTML = '';
@@ -1600,6 +1616,7 @@
 
     async function loadMyPlaces() {
       try { myPlaceIds = new Set((await rpc('my_places', { p_owner_token: ownerToken })).map(String)); } catch { myPlaceIds = new Set(); }
+      refreshPushButton();
     }
 
     // أصحاب المشاركات برموز مجهولة، يستخدمها حظر المستخدم
@@ -1620,7 +1637,7 @@
 
     async function ratePlace(placeId, stars) {
       try {
-        await rpc('rate_place', { p_place_id: placeId, p_voter_key: voterKey, p_rating: stars });
+        await rpc('rate_place', { p_place_id: placeId, p_voter_key: voterKey, p_rating: stars, p_owner_token: ownerToken });
         await loadRatings();
         const stats = ratingsByPlace[placeId];
         const target = allPlaces.find(p => String(p.id) === String(placeId));
@@ -2146,13 +2163,14 @@
             </dl>
             <div class="page-rate">${part.stars}</div>
             ${part.actions}
-            ${myPlaceIds.has(String(p.id)) ? '' : `<div class="safety-row">
+            ${myPlaceIds.has(String(p.id)) ? '<button class="btn notify-btn" type="button" data-owner-push hidden></button>' : `<div class="safety-row">
               <button id="reportPlaceBtn" class="link-btn" type="button">إبلاغ عن المكان</button>
               ${placeAuthorKey(p) ? '<button id="blockAuthorBtn" class="link-btn" type="button">حظر صاحب المشاركة</button>' : ''}
             </div>`}
           </div>
         </div>`;
       bindPlaceControls(page);
+      showPushState(pushOn);
       page.querySelector('#reportPlaceBtn')?.addEventListener('click', () => openReport('place', p.id, p.title));
       page.querySelector('#blockAuthorBtn')?.addEventListener('click', () => { if (blockUser(placeAuthorKey(p), p.discoverer_name)) { closePlace(); renderPlaces(); } });
       if (slide) page.querySelector('.gallery')?.scrollTo({ left: slide });
@@ -2369,6 +2387,8 @@
 
     document.getElementById('openAddPlaceBtn').onclick = () => acceptTermsFirst(() => askNameFirst(() => {
       document.getElementById('addPlaceMsg').textContent = '';
+      document.getElementById('addPlaceMsg').className = '';
+      document.getElementById('addPlacePushBtn').hidden = true;
       document.getElementById('addPlaceForm').reset();
       const saved = getSavedUsername();
       if (saved) document.getElementById('placeDiscovererInput').value = saved;
@@ -2454,7 +2474,7 @@
         const created = res.ok ? await res.json() : await fetchTable(`places?id=eq.${payload.id}`);
         if (created?.[0]?.id) myPlaceIds.add(String(created[0].id));
         allPlaces = Array.isArray(created) && created[0] ? [created[0], ...allPlaces] : await fetchTable('places?status=eq.approved&order=created_at.desc');
-        renderPlaces(); document.getElementById('addPlaceForm').reset(); msg.className = 'msg-ok'; msg.textContent = 'تم نشر المكان بنجاح وظهر في القائمة!';
+        renderPlaces(); document.getElementById('addPlaceForm').reset(); msg.className = 'msg-ok'; msg.textContent = 'تم نشر المكان بنجاح وظهر في القائمة!'; refreshPushButton();
       } catch (err) { msg.className = 'msg-err'; msg.textContent = `فشل النشر: ${err.message}`; } finally { btn.disabled = false; }
     };
 
