@@ -613,6 +613,18 @@
     .welcome-text { padding: 5px 14px 7px; border-radius: 16px; }
     .welcome-sub { color: #eef0f3; }
     #adminStatsText { flex: 1; }
+    /* بطاقة الحدث الحالي في الواجهة */
+    .event-card { position: relative; overflow: hidden; display: flex; align-items: flex-end; min-height: 264px; margin-bottom: 14px; border-radius: 20px; border: 1px solid rgba(245, 176, 65, 0.5); background: #1a1511; cursor: pointer; }
+    .event-card[hidden] { display: none; }
+    .event-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 27%; }
+    .event-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(12,10,8,0.96) 0%, rgba(12,10,8,0.9) 46%, rgba(12,10,8,0.05) 72%); }
+    .event-tag { position: absolute; z-index: 1; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 999px; background: #f5b041; color: #111; font-size: 13px; font-weight: 700; }
+    .event-tag i { width: 8px; height: 8px; border-radius: 50%; background: #b91c1c; }
+    .event-body { position: relative; z-index: 1; width: 100%; padding: 14px; }
+    .event-title { margin: 0 0 4px; font-size: 21px; line-height: 1.35; color: #fff; }
+    .event-meta { font-size: 14px; line-height: 1.6; color: #eef0f3; margin-bottom: 12px; }
+    .event-actions { display: flex; gap: 8px; }
+    .event-actions .btn { flex: 1; min-height: 44px; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
     .admin-stats .btn { min-height: 40px; font-size: 14px; }
     .member { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--border); }
     .member:last-child { border-bottom: none; }
@@ -714,6 +726,18 @@
       <button id="installBtn" class="btn primary" type="button">تثبيت</button>
       <button id="installCloseBtn" class="install-close" type="button" aria-label="إخفاء">×</button>
     </div>
+
+    <section id="eventCard" class="event-card" aria-label="حدث الأحساء الآن" hidden>
+      <img id="eventPhoto" class="event-photo" alt="" />
+      <div class="event-tag"><i></i>الحدث الأهم في الأحساء الآن</div>
+      <div class="event-body">
+        <h2 id="eventTitle" class="event-title"></h2>
+        <div id="eventMeta" class="event-meta"></div>
+        <div class="event-actions">
+          <button id="eventOpenBtn" class="btn primary" type="button">شوف المكان</button>
+        </div>
+      </div>
+    </section>
 
     <div class="toolbar">
       <input id="searchInput" class="search-input" type="search" placeholder="ابحث باسم المكان أو الوصف..." />
@@ -2202,7 +2226,37 @@
       if (listShown < listPlaces.length && list.lastElementChild) listObserver?.observe(list.lastElementChild);
     }
 
+    // الحدث الحالي: يطلع في الواجهة ويختفي لحاله بعد تاريخ النهاية
+    const EVENT = {
+      title: 'مهرجان تمور الأحساء 2027',
+      meta: ['في قرية النخيل، لين 8 فبراير', 'يومياً من 3 العصر إلى 11:30 الليل', 'التذاكر من الشباك أو الموقع الرسمي للمهرجان'],
+      photo: '/places/qaryat-nakheel/1.jpg',
+      placeId: 'd4c2d6c0-5738-47de-bb1a-5b4cd95c3584',
+      maps: 'https://maps.google.com/maps?cid=18111267294768513303',
+      start: '2026-12-28T00:00:00+03:00',
+      end: '2027-02-08T23:30:00+03:00'
+    };
+    function renderEvent() {
+      const now = Date.now(), card = document.getElementById('eventCard');
+      const filtered = activeCategoryId !== 'all' || searchQuery.trim() || favoritesOnly || onlyOpenNow;
+      const show = now >= Date.parse(EVENT.start) && now <= Date.parse(EVENT.end) && !filtered;
+      if (show && !card.dataset.ready) {
+        card.dataset.ready = '1';
+        document.getElementById('eventTitle').textContent = EVENT.title;
+        document.getElementById('eventMeta').innerHTML = EVENT.meta.map(escapeHtml).join('<br>');
+        const photo = document.getElementById('eventPhoto');
+        photo.onerror = () => photo.remove();
+        photo.src = EVENT.photo;
+        card.onclick = () => {
+          if (allPlaces.some(p => String(p.id) === EVENT.placeId)) openPlace(EVENT.placeId);
+          else window.open(EVENT.maps, '_blank', 'noopener');
+        };
+      }
+      card.hidden = !show;
+    }
+
     function renderPlaces() {
+      renderEvent();
       const list = document.getElementById('placesList');
       const places = sortPlaces(getVisiblePlaces(allPlaces).filter(p => isAdminMode || !isBlocked(placeAuthorKey(p))));
       document.getElementById('listCount').textContent = `عدد الأماكن: ${places.length}`;
