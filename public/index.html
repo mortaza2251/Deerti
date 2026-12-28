@@ -511,6 +511,15 @@
     .lucky-frame { border-radius: 14px; overflow: hidden; background: #232730; }
     .lucky-rolling .lucky-frame { background: linear-gradient(90deg, #1d212b 25%, #333a49 50%, #1d212b 75%); background-size: 200% 100%; animation: shimmer 0.8s linear infinite; }
     .lucky-actions { display: flex; gap: 8px; }
+    .lucky-ask { text-align: center; font-size: 19px; font-weight: 800; margin: 4px 0 16px; }
+    .lucky-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .lucky-option { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 92px; padding: 12px 8px; border-radius: 16px; border: 1px solid var(--border); background: #232730; color: var(--text); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+    .lucky-option svg { width: 28px; height: 28px; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .lucky-option.any { grid-column: 1 / -1; flex-direction: row; min-height: 54px; background: var(--accent); color: #15171d; border-color: transparent; }
+    .lucky-option.any svg { width: 22px; height: 22px; stroke: currentColor; }
+    .lucky-option:active { transform: scale(0.97); }
+    .lucky-back { display: block; margin: 14px auto 0; padding: 8px 14px; background: none; border: 0; color: var(--accent); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+    #luckyModal [hidden] { display: none; }
     .lucky-actions .btn { flex: 1; min-height: 48px; font-size: 15px; }
     /* تثبيت التطبيق */
     .install-bar {
@@ -831,6 +840,10 @@
         <h3 class="modal-title">وين أروح؟</h3>
         <button id="closeLuckyBtn" class="btn" type="button">إغلاق</button>
       </div>
+      <div id="luckyAsk" hidden>
+        <p class="lucky-ask">وش ودك فيه؟</p>
+        <div id="luckyOptions" class="lucky-options"></div>
+      </div>
       <div id="luckyBox">
         <div id="luckyFrame" class="lucky-frame"><img id="luckyPhoto" class="lucky-photo" alt="" /></div>
         <div id="luckyName" class="lucky-name" aria-live="polite"></div>
@@ -839,6 +852,7 @@
           <button id="luckyOpenBtn" class="btn primary" type="button">شوف المكان</button>
           <button id="luckyAgainBtn" class="btn" type="button">غيره</button>
         </div>
+        <button id="luckyBackBtn" class="lucky-back" type="button" hidden>ودي بشي ثاني</button>
       </div>
     </div>
   </div>
@@ -1869,16 +1883,41 @@
     }
 
     // "وين أروح؟": اختيار عشوائي من الأماكن المطابقة للتصنيف والفلتر الحالي
-    let luckyId = null, luckyTimer = null;
+    // وإذا ما فيه تصنيف أو بحث مختار، نسأله أول وش وده فيه
+    let luckyId = null, luckyTimer = null, luckyCategory = 'all';
+    function startLucky() {
+      if (!appReady) return;
+      luckyCategory = 'all';
+      const filtered = activeCategoryId !== 'all' || searchQuery.trim() || favoritesOnly || onlyOpenNow;
+      document.getElementById('luckyBackBtn').hidden = Boolean(filtered);
+      if (filtered) rollLucky(); else askLucky();
+    }
+    function askLucky() {
+      clearTimeout(luckyTimer);
+      const used = new Set(allPlaces.map(p => String(p.category_id)));
+      const options = [...document.querySelectorAll('#categoriesBar .chip')].map(chip => chip.dataset.id).filter(id => used.has(String(id)));
+      if (options.length < 2) { rollLucky(); return; }
+      const box = document.getElementById('luckyOptions');
+      box.innerHTML = options.map(id => {
+        const name = getCategoryName(id);
+        return `<button type="button" class="lucky-option" data-id="${escapeHtml(id)}">${getCategoryIcon({ id, name_ar: name })}<span>${escapeHtml(name)}</span></button>`;
+      }).join('') + `<button type="button" class="lucky-option any" data-id="all">${getCategoryIcon({ id: 'all' })}<span>أي شي، فاجئني</span></button>`;
+      box.querySelectorAll('.lucky-option').forEach(btn => { btn.onclick = () => { luckyCategory = btn.dataset.id; rollLucky(); }; });
+      document.getElementById('luckyAsk').hidden = false;
+      document.getElementById('luckyBox').hidden = true;
+      document.getElementById('luckyModal').classList.add('open');
+    }
     function rollLucky() {
       if (!appReady) return;
-      const pool = getVisiblePlaces(allPlaces);
+      const pool = getVisiblePlaces(allPlaces).filter(p => luckyCategory === 'all' || String(p.category_id) === luckyCategory);
       if (!pool.length) { showToast('ما فيه أماكن مطابقة، غيّر التصنيف أو البحث.'); return; }
       const options = pool.length > 1 ? pool.filter(p => String(p.id) !== String(luckyId)) : pool;
       const pick = options[Math.floor(Math.random() * options.length)];
       const box = document.getElementById('luckyBox'), nameEl = document.getElementById('luckyName'), catEl = document.getElementById('luckyCat');
       const photo = document.getElementById('luckyPhoto'), frame = document.getElementById('luckyFrame'), openBtn = document.getElementById('luckyOpenBtn');
       const url = getPlaceImages(pick)[0];
+      document.getElementById('luckyAsk').hidden = true;
+      document.getElementById('luckyBox').hidden = false;
       document.getElementById('luckyModal').classList.add('open');
       clearTimeout(luckyTimer);
       luckyId = pick.id;
@@ -1904,7 +1943,8 @@
       };
       tick();
     }
-    document.getElementById('luckyBtn').onclick = rollLucky;
+    document.getElementById('luckyBtn').onclick = startLucky;
+    document.getElementById('luckyBackBtn').onclick = askLucky;
     document.getElementById('luckyAgainBtn').onclick = rollLucky;
     document.getElementById('closeLuckyBtn').onclick = () => {
       clearTimeout(luckyTimer);
