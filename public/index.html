@@ -616,14 +616,20 @@
     /* بطاقة الحدث الحالي في الواجهة */
     .event-card { position: relative; overflow: hidden; display: flex; align-items: flex-end; min-height: 264px; margin-bottom: 14px; border-radius: 20px; border: 1px solid rgba(245, 176, 65, 0.5); background: #1a1511; cursor: pointer; }
     .event-card[hidden] { display: none; }
-    .event-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 27%; }
-    .event-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(12,10,8,0.96) 0%, rgba(12,10,8,0.9) 46%, rgba(12,10,8,0.05) 72%); }
+    .event-photo { position: absolute; inset: 0; width: 100%; height: 80%; object-fit: cover; object-position: 58% center; }
+    .event-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(12,10,8,1) 0%, rgba(12,10,8,0.98) 24%, rgba(12,10,8,0.78) 48%, rgba(12,10,8,0) 74%); }
     .event-tag { position: absolute; z-index: 1; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 999px; background: #f5b041; color: #111; font-size: 13px; font-weight: 700; }
     .event-tag i { width: 8px; height: 8px; border-radius: 50%; background: #b91c1c; }
     .event-body { position: relative; z-index: 1; width: 100%; padding: 14px; }
     .event-title { margin: 0 0 4px; font-size: 21px; line-height: 1.35; color: #fff; }
     .event-meta { font-size: 14px; line-height: 1.6; color: #eef0f3; margin-bottom: 12px; }
     .event-actions { display: flex; gap: 8px; }
+    .event-art { height: 180px; margin-bottom: 14px; border-radius: 16px; overflow: hidden; }
+    .event-art svg, .event-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .event-has-title { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+    .event-has { margin: 0 0 14px; padding: 0; list-style: none; font-size: 15px; line-height: 1.9; }
+    .event-note { margin: 0; font-size: 13px; line-height: 1.7; color: #b9bec5; }
+    #eventMapBtn { margin-bottom: 18px; display: flex; align-items: center; justify-content: center; min-height: 48px; font-size: 16px; text-decoration: none; }
     .event-actions .btn { flex: 1; min-height: 44px; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
     .admin-stats .btn { min-height: 40px; font-size: 14px; }
     .member { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--border); }
@@ -734,7 +740,7 @@
         <h2 id="eventTitle" class="event-title"></h2>
         <div id="eventMeta" class="event-meta"></div>
         <div class="event-actions">
-          <button id="eventOpenBtn" class="btn primary" type="button">شوف المكان</button>
+          <button id="eventOpenBtn" class="btn primary" type="button">تفاصيل المهرجان</button>
         </div>
       </div>
     </section>
@@ -855,6 +861,22 @@
         <button id="closeReportsBtn" class="btn" type="button">إغلاق</button>
       </div>
       <div id="reportsList"></div>
+    </div>
+  </div>
+
+  <div id="eventModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="eventModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 class="modal-title">حدث الأحساء الآن</h3>
+        <button id="closeEventBtn" class="btn" type="button">إغلاق</button>
+      </div>
+      <div id="eventArt" class="event-art"><img id="eventArtImg" alt="تمور الأحساء" /></div>
+      <h2 id="eventModalTitle" class="event-title"></h2>
+      <dl id="eventFacts" class="page-facts"></dl>
+      <a id="eventMapBtn" class="btn primary" target="_blank" rel="noopener">خريطة قرية النخيل</a>
+      <div class="event-has-title">وش بتلقى فيه؟</div>
+      <ul id="eventHas" class="event-has"></ul>
+      <p id="eventNote" class="event-note"></p>
     </div>
   </div>
 
@@ -1970,6 +1992,7 @@
     document.getElementById('luckyBtn').onclick = startLucky;
     document.getElementById('luckyBackBtn').onclick = askLucky;
     document.getElementById('luckyAgainBtn').onclick = rollLucky;
+    document.getElementById('closeEventBtn').onclick = () => document.getElementById('eventModal').classList.remove('open');
     document.getElementById('closeLuckyBtn').onclick = () => {
       clearTimeout(luckyTimer);
       document.getElementById('luckyModal').classList.remove('open');
@@ -2230,8 +2253,17 @@
     const EVENT = {
       title: 'مهرجان تمور الأحساء 2027',
       meta: ['في قرية النخيل، لين 8 فبراير', 'يومياً من 3 العصر إلى 11:30 الليل', 'التذاكر من الشباك أو الموقع الرسمي للمهرجان'],
-      photo: '/places/qaryat-nakheel/1.jpg',
-      placeId: 'd4c2d6c0-5738-47de-bb1a-5b4cd95c3584',
+      photo: '/events/tamr.jpg',
+      facts: [
+        ['المكان', 'قرية النخيل'],
+        ['الأيام', '28 ديسمبر إلى 8 فبراير'],
+        ['الوقت', 'يومياً 3 العصر إلى 11:30 الليل'],
+        ['تذكرة الأحد إلى الأربعاء', '10 ريال'],
+        ['تذكرة الخميس إلى السبت', '15 ريال'],
+        ['الأطفال تحت 5 سنوات', 'مجاناً']
+      ],
+      has: ['🛍️ 80 متجراً للتمور', '🌴 أكثر من 180 منتجاً من التمور', '🎇 أكثر من 10 مناطق للفعاليات', '🍽️ مطاعم ومقاهي', '🎭 عروض شعبية ومسرحية'],
+      note: 'ممكن تتغير المواعيد والأسعار، فتأكد من حساب فعاليات الأحساء الرسمي قبل ما تروح.',
       maps: 'https://maps.google.com/maps?cid=18111267294768513303',
       start: '2026-12-28T00:00:00+03:00',
       end: '2027-02-08T23:30:00+03:00'
@@ -2247,10 +2279,13 @@
         const photo = document.getElementById('eventPhoto');
         photo.onerror = () => photo.remove();
         photo.src = EVENT.photo;
-        card.onclick = () => {
-          if (allPlaces.some(p => String(p.id) === EVENT.placeId)) openPlace(EVENT.placeId);
-          else window.open(EVENT.maps, '_blank', 'noopener');
-        };
+        document.getElementById('eventModalTitle').textContent = EVENT.title;
+        document.getElementById('eventFacts').innerHTML = EVENT.facts.map(([k, v]) => `<div><dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd></div>`).join('');
+        document.getElementById('eventHas').innerHTML = EVENT.has.map(x => `<li>${escapeHtml(x)}</li>`).join('');
+        document.getElementById('eventNote').textContent = EVENT.note;
+        document.getElementById('eventArtImg').src = EVENT.photo;
+        document.getElementById('eventMapBtn').href = EVENT.maps;
+        card.onclick = () => document.getElementById('eventModal').classList.add('open');
       }
       card.hidden = !show;
     }
@@ -2688,6 +2723,7 @@
       ['profileModal', 'closeProfileBtn'],
       ['shareModal', 'closeShareModalBtn'],
       ['luckyModal', 'closeLuckyBtn'],
+      ['eventModal', 'closeEventBtn'],
       ['membersModal', 'closeMembersBtn'],
       ['installModal', 'closeInstallBtn'],
       ['termsModal', 'closeTermsBtn'],
