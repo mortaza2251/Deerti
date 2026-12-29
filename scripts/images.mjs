@@ -1,6 +1,7 @@
 // ديرتي: ينسخ صور الأماكن المنشورة إلى public/img وقت النشر، حتى تنفتح من Cloudflare بدل Supabase.
 // يشتغل لحاله مع wrangler deploy. الصور ما تنحفظ في المستودع، والصورة المحذوفة ما تنزل مع النشر اللي بعده.
 import { mkdir, writeFile, rm } from "node:fs/promises";
+import { loadPlaces, stateOf, buildPages } from "./pages.mjs";
 
 const SUPABASE = "https://otkawiswthtypehwyvsu.supabase.co";
 const KEY = "sb_publishable_dDkBxjNfAJDfA4rfEDEw8A_FNYliAxC";
@@ -48,10 +49,19 @@ async function image(url) {
   return body.length > 100 && body.length < 24 * 1024 * 1024 ? body : null;
 }
 
+// صفحات قوقل: تتحدث إذا تغير اسم مكان أو نبذته أو انحذف
+async function pagesChanged() {
+  try {
+    const [places, res] = await Promise.all([loadPlaces(), get(`${SITE}/pages.json?t=${Date.now()}`)]);
+    if (res.status === 404) return true;
+    return res.ok && (await res.json()).state !== stateOf(places);
+  } catch (error) { console.error("pages check:", error.message); return false; }
+}
+
 const [wanted, live] = await Promise.all([wantedNames(), liveNames()]);
 
 if (process.argv[2] === "check") {
-  const changed = JSON.stringify(wanted) !== JSON.stringify(live);
+  const changed = JSON.stringify(wanted) !== JSON.stringify(live) || await pagesChanged();
   console.log(changed ? "changed" : "same");
 } else if (process.env.WRANGLER_COMMAND !== "dev" && process.env.WRANGLER_COMMAND !== "types") {
   await rm(OUT, { recursive: true, force: true });
@@ -71,4 +81,6 @@ if (process.argv[2] === "check") {
   if (!done.includes(HERO) || done.length < wanted.length * 0.9) throw new Error(`photos incomplete: ${done.length}/${wanted.length}`);
   await writeFile(new URL("index.json", OUT), JSON.stringify(done.sort()));
   console.log("photos", done.length, JSON.stringify(count));
+  // إذا تعطلت الصفحات ما يتوقف التطبيق
+  try { console.log("pages", await buildPages(await loadPlaces())); } catch (error) { console.warn("pages skipped:", error.message); }
 }

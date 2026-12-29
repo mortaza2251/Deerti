@@ -1,3 +1,7 @@
 public/img/
+public/p/
+public/ahsa/
+public/sitemap.xml
+public/pages.json
 node_modules/
 .wrangler/

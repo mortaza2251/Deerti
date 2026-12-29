@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://deerti.jo0oker-10.workers.dev/sitemap.xml
