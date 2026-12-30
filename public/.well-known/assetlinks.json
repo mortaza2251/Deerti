@@ -5,6 +5,9 @@
       "namespace": "android_app",
       "package_name": "com.deerti.app",
       "sha256_cert_fingerprints": [
+        "4F:B6:47:82:D2:2E:27:77:68:FA:28:36:C6:28:71:59:E4:D3:98:CA:70:43:65:96:17:99:1A:6F:7F:9C:05:7B",
+        "56:8E:69:57:9B:29:43:62:E1:0D:FC:5F:76:7B:6F:94:8C:42:D0:60:52:27:7C:DC:D8:CB:A4:54:DC:13:9E:5C",
+        "55:2A:66:67:95:B2:2D:F1:D9:D7:8B:41:ED:49:6A:5A:B7:9A:96:58:04:18:79:55:E3:D7:44:9B:20:FF:AC:31",
         "38:B6:B1:F9:BA:03:3E:EC:C0:C4:C0:BC:70:15:A6:00:C0:53:35:AF:0E:2E:EE:C0:FD:31:EF:C0:5E:7C:34:4E"
       ]
     }
