@@ -294,6 +294,9 @@
       border-radius: 12px; padding: 10px 12px; margin-bottom: 8px;
     }
     .comment-author { font-size: 12px; color: var(--accent); font-weight: 700; margin-bottom: 4px; }
+    .comment-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .comment-head .comment-author { min-width: 0; overflow-wrap: anywhere; }
+    .comment-time { flex: none; font-size: 12px; color: #9ca3af; }
     .comment-body { font-size: 13px; color: #e5e7eb; line-height: 1.5; margin: 0; }
     .field {
       width: 100%; background: #12151b; border: 1px solid var(--border); color: var(--text);
@@ -2412,6 +2415,17 @@
     document.getElementById('searchInput').addEventListener('input', e => { searchQuery = e.target.value; renderPlaces(); });
     document.getElementById('openNowBtn').addEventListener('click', e => { onlyOpenNow = !onlyOpenNow; e.currentTarget.classList.toggle('active', onlyOpenNow); renderPlaces(); });
 
+    // وقت التعليق: اليوم / أمس / التاريخ، مع الساعة
+    function commentTime(iso) {
+      const d = new Date(iso); if (!iso || isNaN(d)) return '';
+      const h = d.getHours(), time = `${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${h < 12 ? 'ص' : 'م'}`;
+      const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()), now = new Date();
+      const diff = Math.round((day(now) - day(d)) / 864e5);
+      if (diff <= 0) return `اليوم ${time}`;
+      if (diff === 1) return `أمس ${time}`;
+      const m = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'][d.getMonth()];
+      return `${d.getDate()} ${m}${d.getFullYear() !== now.getFullYear() ? ' ' + d.getFullYear() : ''}، ${time}`;
+    }
     async function loadComments(placeId) {
       const box = document.getElementById('commentsList'); box.className = 'status'; box.textContent = 'جاري تحميل التعليقات...';
       try {
@@ -2426,7 +2440,7 @@
         box.className = '';
         box.innerHTML = rows.map((c, i) => {
           const mine = Boolean(myAuthorId && authors?.[c.id] === myAuthorId);
-          return `<div class="comment-item"><div class="comment-author">${escapeHtml(c.author_name || 'زائر ديرتي')}</div><p class="comment-body">${escapeHtml(c.body)}</p>
+          return `<div class="comment-item"><div class="comment-head"><div class="comment-author">${escapeHtml(c.author_name || 'زائر ديرتي')}</div><time class="comment-time">${commentTime(c.created_at)}</time></div><p class="comment-body">${escapeHtml(c.body)}</p>
             <div class="safety-row">
               ${mine ? '' : `<button class="link-btn" data-act="report" data-i="${i}" type="button">إبلاغ</button>`}
               ${!mine && keyOf(c) ? `<button class="link-btn" data-act="block" data-i="${i}" type="button">حظر</button>` : ''}
