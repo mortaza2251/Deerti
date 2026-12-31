@@ -2877,5 +2877,74 @@
       });
     }
   </script>
+  <!-- احتفال 2027: يظهر مرة واحدة لكل جهاز يوم 1 يناير فقط، ثم يتوقف من نفسه -->
+  <script>
+    (() => {
+      try {
+        const now = Date.now(), preview = /[?&]ny=1/.test(location.search);
+        if (!preview) {
+          if (now < Date.UTC(2026, 11, 31, 21) || now >= Date.UTC(2027, 0, 1, 21)) return;
+          if (localStorage.getItem('deerti_ny2027') === '1') return;
+        }
+        const run = () => {
+          try { localStorage.setItem('deerti_ny2027', '1'); } catch (e) {}
+          const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, LIFE = calm ? 2600 : 5200;
+          const box = document.createElement('div');
+          box.setAttribute('aria-hidden', 'true');
+          box.style.cssText = 'position:fixed;inset:0;z-index:9990;background:rgba(8,10,16,.84);opacity:0;transition:opacity .35s;display:flex;align-items:center;justify-content:center;direction:rtl';
+          const cv = document.createElement('canvas');
+          cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
+          const txt = document.createElement('div');
+          txt.style.cssText = 'position:relative;text-align:center;transform:scale(.6);opacity:0;transition:transform .6s cubic-bezier(.2,1.5,.4,1) .35s,opacity .3s .35s;pointer-events:none';
+          txt.innerHTML = '<div dir="ltr" style="font-size:min(27vw,150px);font-weight:900;line-height:1;letter-spacing:2px;color:#ffc65c;text-shadow:0 0 34px rgba(245,176,65,.65),0 4px 18px rgba(0,0,0,.7)">2027</div><div style="margin-top:14px;font-size:min(6vw,30px);font-weight:700;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.8)">سنة حلوة على ديرتنا 🌴</div>';
+          box.append(cv, txt);
+          document.body.appendChild(box);
+          let done = false;
+          const close = () => { if (done) return; done = true; box.style.opacity = '0'; box.style.pointerEvents = 'none'; setTimeout(() => { alive = false; box.remove(); }, 450); };
+          let alive = true;
+          box.addEventListener('click', close);
+          setTimeout(close, LIFE);
+          setTimeout(() => { box.style.opacity = '1'; txt.style.transform = 'none'; txt.style.opacity = '1'; }, 30);
+          if (calm) return;
+          const g = cv.getContext('2d'), W = innerWidth, H = innerHeight, D = Math.min(devicePixelRatio || 1, 2);
+          cv.width = W * D; cv.height = H * D; g.scale(D, D); g.lineCap = 'round';
+          const COL = ['#ffc65c', '#ffe9b0', '#5ad19a', '#6fb7ff', '#ff7a6b', '#ffffff'], up = [], sp = [];
+          const R = (a, b) => a + Math.random() * (b - a);
+          const PLAN = [[.1, .5, .2], [.45, .2, .3], [.7, .82, .26], [1.2, .35, .14], [1.5, .68, .72], [1.8, .18, .66], [2.1, .85, .16], [2.5, .5, .24], [2.8, .24, .2], [3, .78, .3], [3.25, .5, .8], [3.4, .35, .3], [3.55, .66, .16]];
+          const burst = (x, y) => {
+            const c = COL[Math.floor(R(0, COL.length))], c2 = COL[Math.floor(R(0, 2))], n = 84, v = R(230, 330) * Math.min(1.25, W / 390);
+            for (let i = 0; i < n; i++) { const a = i / n * 6.283 + R(-.05, .05), s = v * (i % 3 ? R(.86, 1) : R(.35, .62)); sp.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: 0, l: R(1.2, 1.9), c: i % 3 ? c : c2 }); }
+          };
+          let last = performance.now(), T = 0, k = 0;
+          const frame = (n) => {
+            if (!alive) return;
+            const dt = Math.min(.04, (n - last) / 1000); last = n; T += dt;
+            while (k < PLAN.length && T >= PLAN[k][0]) { const [, x, y] = PLAN[k++]; up.push({ x: x * W, y0: H + 10, y1: y * H, t: 0 }); }
+            g.clearRect(0, 0, W, H);
+            g.globalCompositeOperation = 'lighter';
+            for (let i = up.length - 1; i >= 0; i--) {
+              const p = up[i]; p.t += dt / .55; const e = 1 - (1 - Math.min(1, p.t)) ** 2, y = p.y0 + (p.y1 - p.y0) * e;
+              g.globalAlpha = .9; g.strokeStyle = '#ffe2a0'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(p.x, y); g.lineTo(p.x, y + 34 * (1 - e) + 6); g.stroke();
+              if (p.t >= 1) { up.splice(i, 1); burst(p.x, p.y1); }
+            }
+            for (let i = sp.length - 1; i >= 0; i--) {
+              const p = sp[i]; p.t += dt; if (p.t > p.l) { sp.splice(i, 1); continue; }
+              const f = Math.exp(-1.7 * dt); p.vx *= f; p.vy = p.vy * f + 62 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+              const q = 1 - p.t / p.l; g.globalAlpha = q * (q < .4 && Math.random() < .35 ? .3 : 1); g.strokeStyle = p.c; g.lineWidth = 1.2 + 2 * q;
+              g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * .13, p.y - p.vy * .13); g.stroke();
+              if (q > .45) { g.fillStyle = '#fff'; g.beginPath(); g.arc(p.x, p.y, 1.5 * q, 0, 6.283); g.fill(); }
+            }
+            requestAnimationFrame(frame);
+          };
+          requestAnimationFrame(frame);
+        };
+        // ننتظر شاشة البداية لين تروح
+        const t0 = Date.now(), wait = setInterval(() => {
+          if (document.getElementById('splash-screen') && Date.now() - t0 < 8000) return;
+          clearInterval(wait); setTimeout(run, 350);
+        }, 120);
+      } catch (e) {}
+    })();
+  </script>
 </body>
 </html>
