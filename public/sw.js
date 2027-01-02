@@ -49,7 +49,7 @@ async function cachedImage(url) {
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
-  if (request.method !== "GET") return;
+  if (request.method !== "GET" || request.headers.has("range")) return; // الفيديو يروح للشبكة مباشرة
   const url = new URL(request.url);
   if (request.mode === "navigate" && url.origin === self.location.origin && url.pathname === "/") {
     event.respondWith(networkFirst(request, "/"));
