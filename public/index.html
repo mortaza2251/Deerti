@@ -626,11 +626,12 @@
     .now-head { width: fit-content; margin: 0 0 8px; padding: 4px 12px; border-radius: 10px; background: rgba(15,17,21,0.84); font-size: 15px; font-weight: 700; }
     .now-head[hidden], .now-row[hidden] { display: none; }
     .now-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 14px; }
-    .now-item { display: flex; align-items: center; min-height: 60px; padding: 0; overflow: hidden; text-align: right; color: var(--text); background: #181b22; border: 1px solid rgba(245, 176, 65, 0.6); border-radius: 14px; cursor: pointer; }
-    .now-item img { flex: none; align-self: stretch; width: 60px; min-height: 60px; object-fit: cover; }
-    .now-item span { min-width: 0; padding: 6px 9px; }
-    .now-item b { display: block; font-size: 14px; line-height: 1.4; }
-    .now-item small { display: block; font-size: 12px; line-height: 1.5; color: #b9bec5; }
+    .now-item { display: flex; flex-direction: column; padding: 0; overflow: hidden; text-align: center; color: var(--text); background: #181b22; border: 1px solid rgba(245, 176, 65, 0.6); border-radius: 16px; cursor: pointer; }
+    .now-item img { display: block; width: 100%; aspect-ratio: 1.85; object-fit: cover; }
+    .now-item:only-child img { aspect-ratio: 3; }
+    .now-item span { padding: 7px 6px 9px; }
+    .now-item b { display: block; font-size: 15px; line-height: 1.4; }
+    .now-item small { display: block; font-size: 13px; line-height: 1.5; color: #b9bec5; }
     #eventBookBtn { display: flex; align-items: center; justify-content: center; min-height: 48px; margin: -8px 0 18px; font-size: 16px; text-decoration: none; }
     #eventBookBtn[hidden] { display: none; }
     .event-video { display: block; width: 100%; aspect-ratio: 16 / 9; margin: 0 0 18px; border-radius: 16px; background: #000; }
@@ -2276,7 +2277,7 @@
     const EVENTS_MORE = [
       {
         title: 'وثبة أسترا', short: '7 إلى 9 يناير',
-        photo: '/events/astra.jpg', thumb: '/events/astra-logo.jpg',
+        photo: '/events/astra.jpg',
         facts: [['المكان', 'منتزه المشقر السياحي'], ['الأيام', 'الخميس إلى السبت، 7 إلى 9 يناير'], ['ماراثون الأطفال', 'السبت 9 يناير، من 7 إلى 14 سنة'], ['تسجيل الماراثون', 'مجاني عبر منصة Visit']],
         has: ['⚽ الخميس: بطولة كرة قدم، عروض سيارات سبورت، جودو وكاراتيه', '🏆 الجمعة: نهائيات البطولة، عروض سيارات، جودو وكاراتيه، لعبة الحبار', '🏃 السبت: ماراثون الأطفال', '🛍️ منطقة بوثات'],
         note: 'تأكد من الأوقات والدخول من حساب وثبة أسترا قبل ما تروح.',
